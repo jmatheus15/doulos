@@ -1,0 +1,18 @@
+import { Schema, model, models, type InferSchemaType, type Model, Types } from "mongoose";
+
+const userSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true, select: false }, // hash bcrypt, nunca sai nas consultas
+    role: { type: String, enum: ["leader", "disciple"], required: true },
+    leader: { type: Types.ObjectId, ref: "User", index: true },
+    inviteCode: { type: String, unique: true, sparse: true },
+    failedLogins: { type: Number, default: 0 },
+    lockUntil: { type: Date },
+  },
+  { timestamps: true },
+);
+
+export type UserDoc = InferSchemaType<typeof userSchema>;
+export const User: Model<UserDoc> = models.User ?? model("User", userSchema);

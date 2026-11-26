@@ -1,0 +1,26 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { LoginForm } from "@/components/auth/login-form";
+
+export const metadata: Metadata = { title: "Entrar" };
+
+export default function LoginPage() {
+  return (
+    <div className="grid gap-6">
+      <div>
+        <h1 className="text-xl font-semibold">Entrar</h1>
+        <p className="text-sm text-muted-foreground">Bem-vindo de volta.</p>
+      </div>
+      <Suspense>
+        <LoginForm />
+      </Suspense>
+      <p className="text-center text-sm text-muted-foreground">
+        Não tem conta?{" "}
+        <Link href="/cadastro" className="font-medium text-primary underline-offset-4 hover:underline">
+          Cadastre-se
+        </Link>
+      </p>
+    </div>
+  );
+}

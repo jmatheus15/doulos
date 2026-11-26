@@ -1,0 +1,51 @@
+import { isValidObjectId } from "mongoose";
+import { connectDB } from "@/lib/db";
+import { computeStreak, dayKey } from "@/lib/dates";
+import { getOverview } from "@/lib/services/devotionals";
+import { listPrayers } from "@/lib/services/prayers";
+import { Devotional } from "@/models/Devotional";
+import { User } from "@/models/User";
+import type { DiscipleDetail, DiscipleSummary } from "@/types";
+
+export async function getLeaderDashboard(leaderId: string) {
+  await connectDB();
+  const leader = await User.findById(leaderId).select("inviteCode").lean();
+  const disciples = await User.find({ leader: leaderId, role: "disciple" }).select("name").sort({ name: 1 }).lean();
+  const devs = await Devotional.find({ user: { $in: disciples.map((d) => d._id) } })
+    .select("user date")
+    .lean();
+
+  const byUser = new Map<string, string[]>();
+  for (const d of devs) {
+    const k = String(d.user);
+    byUser.set(k, [...(byUser.get(k) ?? []), d.date]);
+  }
+
+  const today = dayKey();
+  const summaries: DiscipleSummary[] = disciples.map((d) => {
+    const keys = byUser.get(String(d._id)) ?? [];
+    const s = computeStreak(keys, today);
+    return {
+      id: String(d._id),
+      name: d.name,
+      doneToday: s.doneToday,
+      streak: s.current,
+      lastDate: keys.length ? keys.sort().at(-1)! : null,
+    };
+  });
+
+  return { inviteCode: leader?.inviteCode ?? "", disciples: summaries };
+}
+
+/** Só devolve o discípulo se ele pertencer a este líder; caso contrário null (evita IDOR). */
+export async function getDiscipleDetail(leaderId: string, discipleId: unknown): Promise<DiscipleDetail | null> {
+  if (!isValidObjectId(discipleId)) return null;
+  await connectDB();
+  const disciple = await User.findOne({ _id: discipleId, leader: leaderId, role: "disciple" })
+    .select("name email")
+    .lean();
+  if (!disciple) return null;
+  const id = String(disciple._id);
+  const [overview, prayers] = await Promise.all([getOverview(id, 60), listPrayers(id)]);
+  return { name: disciple.name, email: disciple.email, prayers, ...overview };
+}

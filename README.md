@@ -1,36 +1,105 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Doulos — acompanhamento de discipulado
 
-## Getting Started
+Aplicação web para grupos de discipulado cristão. O **discípulo** marca o devocional do dia, escreve o que Deus falou com ele e acompanha a sua sequência (streak). O **líder** vê quem já fez o devocional hoje, lê as reflexões e acompanha os pedidos de oração do grupo.
 
-First, run the development server:
+## Funcionalidades
+
+| Perfil | O que faz |
+| --- | --- |
+| Discípulo | Checkbox "Fiz meu devocional hoje" + passagem lida + "O que Deus falou com você?" (obrigatório) |
+| Discípulo | Streak atual, maior sequência, total de devocionais e os últimos 7 dias |
+| Discípulo | Versículo do dia e diário com as reflexões anteriores |
+| Discípulo | Pedidos de oração: criar, marcar "Deus respondeu", reabrir, apagar |
+| Líder | Código de convite do grupo (o discípulo usa no cadastro) |
+| Líder | Painel de hoje: quem fez/está pendente, streak de cada um, filtro e busca |
+| Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, reflexões e pedidos de oração |
+
+## Tecnologias
+
+- **Next.js 16** (App Router, Server Components, Server Actions, `proxy.ts`) + **TypeScript**
+- **MongoDB Atlas** + **Mongoose** com conexão Singleton (`src/lib/db.ts`)
+- **NextAuth.js** (Credentials, sessão JWT) + **bcrypt** (custo 12)
+- **Tailwind CSS 4** + **shadcn/ui**, ícones **lucide**
+- **Zustand** para o filtro do painel do líder (estado só de UI)
+- **next/image** (imagem da página inicial com srcset, WebP/AVIF e blur) e **next/link** com prefetch
+- **Zod** para validação de entrada
+- **Vitest** + **mongodb-memory-server** para testes
+
+## Como rodar localmente
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # preencha MONGODB_URI e NEXTAUTH_SECRET
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Gere o `NEXTAUTH_SECRET` com:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+**Primeiro uso:** cadastre-se como **líder**, copie o código de convite do painel e cadastre um **discípulo** com esse código.
 
-## Learn More
+## Testes
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm test
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+| Arquivo | Cobre |
+| --- | --- |
+| `tests/dates.test.ts` | Cálculo da streak, fuso de Brasília, semana, versículo do dia |
+| `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
+| `tests/devotionals.test.ts` | Registrar/editar devocional, campos obrigatórios |
+| `tests/prayers.test.ts` | CRUD de pedidos de oração |
+| `tests/group.test.ts` | Painel do líder e página do discípulo |
+| `tests/leader-filter.test.ts` | Store Zustand do filtro |
+| `tests/security*.test.ts` | Ataques (tabela abaixo) |
 
-## Deploy on Vercel
+### Ataques testados
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| Ataque (OWASP) | Defesa | Teste |
+| --- | --- | --- |
+| Injeção NoSQL (`{"$ne": null}` no login, convite e ids) | Zod aceita só strings; ids validados com `isValidObjectId` | `security.test.ts` |
+| IDOR: alterar/apagar pedido de outro, ver discípulo de outro grupo | Toda consulta filtra por `{ _id, user }` / `{ _id, leader }`; id vem da sessão, nunca do formulário | `security.test.ts`, `security-access.test.ts` |
+| Escalada de privilégio / mass assignment (`role: "admin"`, campos extras) | Enum de papéis; documento montado campo a campo | `security.test.ts` |
+| Acesso sem login / com papel errado | `proxy.ts` + `requireUser()` em cada page e action | `security-access.test.ts` |
+| JWT forjado ou adulterado | Assinatura verificada com `NEXTAUTH_SECRET` | `security-access.test.ts` |
+| Força bruta no login | Bloqueio de 15 min após 5 erros (guardado no banco, funciona no serverless) | `security.test.ts` |
+| Enumeração de usuários | Mesma resposta e bcrypt "falso" quando o e-mail não existe | `security.test.ts` |
+| Senha em texto puro / vazamento do hash | bcrypt; campo `password` com `select: false` | `security.test.ts` |
+| XSS armazenado (`<script>`, `onerror`, `onload`) | React escapa; nada de `dangerouslySetInnerHTML` | `security-xss.test.tsx` |
+| Open redirect (`?callbackUrl=//evil.com`) | `safeCallback` aceita só caminhos internos | `security-xss.test.tsx` |
+| Payload gigante (DoS) | Limites de tamanho no Zod | `security.test.ts` |
+| Clickjacking / MIME sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `security.test.ts` |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+CSRF: o NextAuth usa token CSRF no login e as Server Actions do Next checam a origem da requisição.
+
+## Estrutura
+
+```
+src/
+  app/            rotas (App Router)
+    (auth)/       login e cadastro (layout centralizado)
+    (app)/        área logada: layout com menu, loading.tsx e error.tsx
+      discipulo/  devocional e oracao/
+      lider/      painel e discipulos/[id]/
+    api/auth/     rota do NextAuth
+  actions/        Server Actions (verificam a sessão e chamam revalidatePath)
+  components/     componentes (ui/ = shadcn)
+  lib/            db (Singleton), auth, sessão, validação, datas, services/ (regras de negócio)
+  models/         schemas Mongoose
+  store/          Zustand
+  types/          tipos TypeScript
+  proxy.ts        proteção de rotas antes da renderização
+tests/            testes Vitest
+```
+
+## Deploy na Vercel
+
+1. Suba o projeto para o GitHub e importe na Vercel.
+2. Em **Settings → Environment Variables** cadastre `MONGODB_URI` e `NEXTAUTH_SECRET` (`NEXTAUTH_URL` = URL do deploy).
+3. No MongoDB Atlas, em **Network Access**, libere o acesso (`0.0.0.0/0`, já que a Vercel não tem IP fixo).

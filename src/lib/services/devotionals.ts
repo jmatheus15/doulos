@@ -1,10 +1,11 @@
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { computeStreak, dayKey, lastDays } from "@/lib/dates";
-import { devotionalSchema, firstError, replySchema } from "@/lib/validation";
+import { NotFoundError } from "@/lib/errors";
+import { amenSchema, devotionalSchema, parse, replySchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
 import { User } from "@/models/User";
-import type { ActionResult, DevotionalDTO, DiscipleOverview } from "@/types";
+import type { DevotionalDTO, DiscipleOverview } from "@/types";
 
 type Lean = {
   _id: unknown;
@@ -28,22 +29,19 @@ export function toDTO(d: Lean): DevotionalDTO {
   };
 }
 
-/** Visão do líder: reflexão privada não sai do servidor, só a data (conta para a streak). */
+/** Visão do líder: reflexão privada não sai do servidor, só a data (conta para a sequência). */
 const forLeader = (d: DevotionalDTO): DevotionalDTO => (d.private ? { ...d, passage: "", reflection: "" } : d);
 
-/** Cria ou atualiza o devocional de hoje do discípulo. */
-export async function saveTodayDevotional(userId: string, input: unknown): Promise<ActionResult> {
-  const parsed = devotionalSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
-  const { passage, reflection, private: isPrivate } = parsed.data;
-
+/** Cria ou atualiza o devocional de hoje do discípulo e devolve como ficou. */
+export async function saveTodayDevotional(userId: string, input: unknown): Promise<DevotionalDTO> {
+  const { passage, reflection, private: isPrivate } = parse(devotionalSchema, input);
   await connectDB();
-  await Devotional.updateOne(
+  const doc = await Devotional.findOneAndUpdate(
     { user: userId, date: dayKey() },
     { $set: { passage, reflection, private: isPrivate } },
-    { upsert: true },
-  );
-  return { ok: true, message: "Devocional registrado. Glória a Deus!" };
+    { upsert: true, returnDocument: "after" },
+  ).lean<Lean>();
+  return toDTO(doc!);
 }
 
 export async function getOverview(userId: string, historyLimit = 30, viewer: "self" | "leader" = "self"): Promise<DiscipleOverview> {
@@ -61,28 +59,31 @@ export async function getOverview(userId: string, historyLimit = 30, viewer: "se
   };
 }
 
-/** Só devolve o devocional se for de um discípulo deste líder e não for privado (evita IDOR). */
-async function leaderDevotional(leaderId: string, devotionalId: unknown) {
-  if (!isValidObjectId(devotionalId)) return null;
+/**
+ * O devocional só "existe" para o líder se for de um discípulo dele e não for privado.
+ * Qualquer outro caso responde 404, sem revelar se o id existe (IDOR).
+ */
+async function leaderDevotionalId(leaderId: string, devotionalId: unknown) {
+  if (!isValidObjectId(devotionalId)) throw new NotFoundError("Devocional não encontrado");
   await connectDB();
-  const dev = await Devotional.findById(devotionalId).select("user private");
-  if (!dev || dev.private) return null;
-  const owns = await User.exists({ _id: dev.user, leader: leaderId, role: "disciple" });
-  return owns ? dev : null;
+  const dev = await Devotional.findById(devotionalId).select("user private").lean();
+  const owns = dev && !dev.private && (await User.exists({ _id: dev.user, leader: leaderId, role: "disciple" }));
+  if (!owns) throw new NotFoundError("Devocional não encontrado");
+  return dev._id;
 }
 
-export async function replyToDevotional(leaderId: string, devotionalId: unknown, input: unknown): Promise<ActionResult> {
-  const parsed = replySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
-  const dev = await leaderDevotional(leaderId, devotionalId);
-  if (!dev) return { ok: false, message: "Devocional não encontrado" };
-  await Devotional.updateOne({ _id: dev._id }, { reply: parsed.data.reply });
-  return { ok: true, message: "Resposta enviada" };
+async function updateAsLeader(leaderId: string, devotionalId: unknown, set: Partial<Pick<DevotionalDTO, "reply" | "amen">>) {
+  const id = await leaderDevotionalId(leaderId, devotionalId);
+  const doc = await Devotional.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after" }).lean<Lean>();
+  return toDTO(doc!);
 }
 
-export async function toggleAmen(leaderId: string, devotionalId: unknown): Promise<boolean> {
-  const dev = await leaderDevotional(leaderId, devotionalId);
-  if (!dev) return false;
-  await Devotional.updateOne({ _id: dev._id }, [{ $set: { amen: { $not: "$amen" } } }], { updatePipeline: true });
-  return true;
+export async function replyToDevotional(leaderId: string, devotionalId: unknown, input: unknown): Promise<DevotionalDTO> {
+  const { reply } = parse(replySchema, input);
+  return updateAsLeader(leaderId, devotionalId, { reply });
+}
+
+export async function setAmen(leaderId: string, devotionalId: unknown, input: unknown): Promise<DevotionalDTO> {
+  const { amen } = parse(amenSchema, input);
+  return updateAsLeader(leaderId, devotionalId, { amen });
 }

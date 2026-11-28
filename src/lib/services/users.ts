@@ -1,9 +1,10 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/db";
-import { firstError, loginSchema, registerSchema } from "@/lib/validation";
+import { ConflictError, ValidationError } from "@/lib/errors";
+import { loginSchema, parse, registerSchema } from "@/lib/validation";
 import { User } from "@/models/User";
-import type { ActionResult, SessionUser } from "@/types";
+import type { SessionUser } from "@/types";
 
 export const BCRYPT_ROUNDS = 12;
 export const MAX_FAILED_LOGINS = 5;
@@ -16,23 +17,22 @@ function newInviteCode() {
   return randomBytes(6).toString("base64url").replace(/[-_]/g, "X").slice(0, 8).toUpperCase();
 }
 
-export async function registerUser(input: unknown): Promise<ActionResult> {
-  const parsed = registerSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
-  const { name, email, password, role, inviteCode } = parsed.data;
+/** Cria a conta e devolve o usuário (sem senha). Lança ValidationError ou ConflictError. */
+export async function registerUser(input: unknown): Promise<SessionUser> {
+  const { name, email, password, role, inviteCode } = parse(registerSchema, input);
 
   await connectDB();
-  if (await User.exists({ email })) return { ok: false, message: "E-mail já cadastrado" };
+  if (await User.exists({ email })) throw new ConflictError("E-mail já cadastrado");
 
   let leader;
   if (role === "disciple") {
     leader = await User.findOne({ inviteCode, role: "leader" }).select("_id");
-    if (!leader) return { ok: false, message: "Código de convite inválido" };
+    if (!leader) throw new ValidationError("Código de convite inválido");
   }
 
   try {
-    // Campos montados um a um: nada além disso vindo do formulário chega ao banco (mass assignment).
-    await User.create({
+    // Campos montados um a um: nada além disso vindo da requisição chega ao banco (mass assignment).
+    const user = await User.create({
       name,
       email,
       password: await bcrypt.hash(password, BCRYPT_ROUNDS),
@@ -40,11 +40,11 @@ export async function registerUser(input: unknown): Promise<ActionResult> {
       leader: leader?._id,
       inviteCode: role === "leader" ? newInviteCode() : undefined,
     });
+    return { id: String(user._id), name: user.name, email: user.email, role: user.role };
   } catch (e) {
-    if ((e as { code?: number }).code === 11000) return { ok: false, message: "E-mail já cadastrado" };
+    if ((e as { code?: number }).code === 11000) throw new ConflictError("E-mail já cadastrado");
     throw e;
   }
-  return { ok: true, message: "Conta criada! Faça login." };
 }
 
 /** Retorna o usuário ou null. Mesma resposta para e-mail inexistente, senha errada ou conta bloqueada. */

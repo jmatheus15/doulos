@@ -32,6 +32,7 @@ export function LeaderReply({ devotional: d }: { devotional: DevotionalDTO }) {
       <div className="flex flex-wrap gap-2">
         <form action={amenAction}>
           <input type="hidden" name="id" value={d.id} />
+          <input type="hidden" name="amen" value={String(!d.amen)} />
           <SubmitButton variant="outline" size="sm" aria-pressed={d.amen} className={cn(d.amen && "border-primary bg-primary/10 text-primary")}>
             <HandHeart aria-hidden /> {d.amen ? "Amém enviado" : "Amém"}
           </SubmitButton>

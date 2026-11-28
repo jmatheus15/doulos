@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ValidationError } from "@/lib/errors";
 
 // Só aceita strings: objetos como { "$ne": null } (injeção NoSQL) são rejeitados aqui.
 const email = z
@@ -32,17 +33,14 @@ export const loginSchema = z.object({
 });
 
 export const devotionalSchema = z.object({
-  done: z.literal("on", { error: "Marque que você fez o devocional" }),
+  done: z.literal(true, { error: "Marque que você fez o devocional" }),
   passage: z.string().trim().max(120, "Passagem muito longa").default(""),
   reflection: z
     .string({ error: "Conte o que Deus falou com você" })
     .trim()
     .min(10, "Conte com um pouco mais de detalhe o que Deus falou com você")
     .max(5000, "Texto muito longo (máx. 5000 caracteres)"),
-  private: z
-    .literal("on")
-    .optional()
-    .transform((v) => v === "on"),
+  private: z.boolean({ error: "Informe se a reflexão é privada" }).default(false),
 });
 
 export const replySchema = z.object({
@@ -54,6 +52,18 @@ export const prayerSchema = z.object({
   visibility: z.enum(["group", "leader"], { error: "Escolha quem vê o pedido" }).default("leader"),
 });
 
+export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });
+
+export const answeredSchema = z.object({ answered: z.boolean({ error: "Informe answered como true ou false" }) });
+
 export function firstError(error: z.ZodError) {
   return error.issues[0]?.message ?? "Dados inválidos";
+}
+
+/** Valida a entrada externa ou lança ValidationError com a primeira mensagem (um ponto só para todos os services). */
+export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
+  const result = schema.safeParse(input);
+  if (result.success) return result.data;
+  const rootIssue = result.error.issues[0]?.path.length === 0; // corpo nulo, array, texto…
+  throw new ValidationError(rootIssue ? "Envie um objeto JSON com os campos esperados" : firstError(result.error));
 }

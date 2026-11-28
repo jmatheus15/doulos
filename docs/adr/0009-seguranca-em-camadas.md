@@ -24,3 +24,4 @@ O app guarda reflexões espirituais e pedidos pessoais. Os ataques testados segu
 ## Consequências
 
 - Cada rota nova precisa dos testes 401/403/404/422 (`.claude/rules/geral.md`).
+- O cadastro responde 409 para e-mail repetido, o que revela que o e-mail tem conta. Aceito: o cadastro precisa dizer por que falhou, e o login (onde a enumeração importa) continua com resposta única.

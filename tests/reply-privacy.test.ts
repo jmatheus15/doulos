@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { getDiscipleDetail } from "@/lib/services/group";
-import { getOverview, replyToDevotional, saveTodayDevotional, toggleAmen } from "@/lib/services/devotionals";
+import { NotFoundError, ValidationError } from "@/lib/errors";
+import { getOverview, replyToDevotional, saveTodayDevotional, setAmen } from "@/lib/services/devotionals";
 import { makeDisciple, makeLeader, validDevotional } from "./helpers";
 
 async function setup(isPrivate = false) {
   const leader = await makeLeader();
   const d = await makeDisciple(leader.inviteCode);
-  await saveTodayDevotional(d.id, { ...validDevotional, ...(isPrivate ? { private: "on" } : {}) });
+  await saveTodayDevotional(d.id, { ...validDevotional, private: isPrivate });
   const { today } = await getOverview(d.id);
   return { leader, d, devId: today!.id };
 }
@@ -36,23 +37,26 @@ describe("reflexão privada", () => {
 describe("resposta do líder", () => {
   it("o líder responde e dá amém; o discípulo vê os dois", async () => {
     const { leader, d, devId } = await setup();
-    expect((await replyToDevotional(leader.id, devId, { reply: "Que palavra! Vamos orar por isso." })).ok).toBe(true);
-    expect(await toggleAmen(leader.id, devId)).toBe(true);
+    expect((await replyToDevotional(leader.id, devId, { reply: "Que palavra! Vamos orar por isso." })).reply).toBe("Que palavra! Vamos orar por isso.");
+    expect((await setAmen(leader.id, devId, { amen: true })).amen).toBe(true);
     const { today } = await getOverview(d.id);
     expect(today).toMatchObject({ reply: "Que palavra! Vamos orar por isso.", amen: true });
   });
 
-  it("amém liga e desliga", async () => {
+  it("amém liga e desliga; repetir o mesmo valor não muda nada (idempotente)", async () => {
     const { leader, d, devId } = await setup();
-    await toggleAmen(leader.id, devId);
-    await toggleAmen(leader.id, devId);
+    await setAmen(leader.id, devId, { amen: true });
+    await setAmen(leader.id, devId, { amen: true });
+    expect((await getOverview(d.id)).today!.amen).toBe(true);
+    await setAmen(leader.id, devId, { amen: false });
     expect((await getOverview(d.id)).today!.amen).toBe(false);
   });
 
   it("recusa resposta vazia ou longa demais", async () => {
     const { leader, devId } = await setup();
-    expect((await replyToDevotional(leader.id, devId, { reply: "  " })).ok).toBe(false);
-    expect((await replyToDevotional(leader.id, devId, { reply: "a".repeat(501) })).ok).toBe(false);
+    await expect(replyToDevotional(leader.id, devId, { reply: "  " })).rejects.toThrow(ValidationError);
+    await expect(replyToDevotional(leader.id, devId, { reply: "a".repeat(501) })).rejects.toThrow(ValidationError);
+    await expect(setAmen(leader.id, devId, { amen: "true" })).rejects.toThrow(ValidationError);
   });
 
   it("editar o devocional não apaga a resposta do líder", async () => {
@@ -67,25 +71,25 @@ describe("segurança da resposta", () => {
   it("líder de outro grupo não responde nem dá amém (IDOR)", async () => {
     const { devId } = await setup();
     const intruso = await makeLeader();
-    expect((await replyToDevotional(intruso.id, devId, { reply: "invadindo" })).ok).toBe(false);
-    expect(await toggleAmen(intruso.id, devId)).toBe(false);
+    await expect(replyToDevotional(intruso.id, devId, { reply: "invadindo" })).rejects.toThrow(NotFoundError);
+    await expect(setAmen(intruso.id, devId, { amen: true })).rejects.toThrow(NotFoundError);
   });
 
   it("ninguém responde reflexão privada, nem o próprio líder", async () => {
     const { leader, d, devId } = await setup(true);
-    expect((await replyToDevotional(leader.id, devId, { reply: "oi" })).ok).toBe(false);
-    expect(await toggleAmen(leader.id, devId)).toBe(false);
+    await expect(replyToDevotional(leader.id, devId, { reply: "oi" })).rejects.toThrow(NotFoundError);
+    await expect(setAmen(leader.id, devId, { amen: true })).rejects.toThrow(NotFoundError);
     expect((await getOverview(d.id)).today).toMatchObject({ reply: "", amen: false });
   });
 
   it("id com operador NoSQL é recusado", async () => {
     const { leader } = await setup();
-    expect((await replyToDevotional(leader.id, { $ne: null }, { reply: "x" })).ok).toBe(false);
-    expect(await toggleAmen(leader.id, { $gt: "" })).toBe(false);
+    await expect(replyToDevotional(leader.id, { $ne: null }, { reply: "x" })).rejects.toThrow(NotFoundError);
+    await expect(setAmen(leader.id, { $gt: "" }, { amen: true })).rejects.toThrow(NotFoundError);
   });
 
   it("discípulo não consegue responder usando o próprio id como 'líder'", async () => {
     const { d, devId } = await setup();
-    expect((await replyToDevotional(d.id, devId, { reply: "auto-elogio" })).ok).toBe(false);
+    await expect(replyToDevotional(d.id, devId, { reply: "auto-elogio" })).rejects.toThrow(NotFoundError);
   });
 });

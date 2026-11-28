@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { registerUser, verifyCredentials } from "@/lib/services/users";
+import { ConflictError, ValidationError } from "@/lib/errors";
 import { User } from "@/models/User";
 import { makeDisciple, makeLeader } from "./helpers";
 
@@ -17,14 +18,14 @@ describe("cadastro e login", () => {
   });
 
   it("recusa código de convite inválido", async () => {
-    const res = await registerUser({ name: "Ana", email: "a@a.com", password: "senha1234", role: "disciple", inviteCode: "NAOEXISTE" });
-    expect(res).toEqual({ ok: false, message: "Código de convite inválido" });
+    const res = registerUser({ name: "Ana", email: "a@a.com", password: "senha1234", role: "disciple", inviteCode: "NAOEXISTE" });
+    await expect(res).rejects.toThrow(new ValidationError("Código de convite inválido"));
   });
 
   it("recusa e-mail duplicado (sem diferenciar maiúsculas)", async () => {
     const leader = await makeLeader();
-    const res = await registerUser({ name: "X", email: leader.email.toUpperCase(), password: "senha1234", role: "leader" });
-    expect(res.ok).toBe(false);
+    const res = registerUser({ name: "Xavier", email: leader.email.toUpperCase(), password: "senha1234", role: "leader" });
+    await expect(res).rejects.toBeInstanceOf(ConflictError);
   });
 
   it("login funciona com a senha certa e devolve só dados públicos", async () => {

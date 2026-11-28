@@ -16,7 +16,7 @@ describe("XSS armazenado", () => {
   it.each(payloads)("reflexão maliciosa é exibida como texto, não executada: %s", async (payload) => {
     const { inviteCode } = await makeLeader();
     const d = await makeDisciple(inviteCode);
-    await saveTodayDevotional(d.id, { done: "on", passage: payload.slice(0, 100), reflection: `Texto ${payload}` });
+    await saveTodayDevotional(d.id, { done: true, passage: payload.slice(0, 100), reflection: `Texto ${payload}` });
     const { today } = await getOverview(d.id);
 
     const html = renderToStaticMarkup(<DevotionalItem devotional={today!} />);

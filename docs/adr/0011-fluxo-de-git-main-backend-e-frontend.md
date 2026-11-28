@@ -20,4 +20,4 @@ O usuário pediu "main / ramo backend / ramo frontend". A `main` publica em prod
 
 ## Consequências
 
-- Cada ramo deixa a `main` funcionando sozinha: o ramo backend mantém as telas funcionando até o ramo frontend trocar as Server Actions pela API.
+- Cada ramo deixa a `main` funcionando sozinha: o ramo backend mantém as telas funcionando até o ramo frontend trocar as Server Actions pela API. Para isso, `src/actions/result.ts` converte os erros dos services em `{ ok, message }` (ponte marcada com `shortcut:` e removida no ramo frontend).

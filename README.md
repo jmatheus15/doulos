@@ -1,5 +1,7 @@
 # Doulos — acompanhamento de discipulado
 
+**Online:** https://doulos-sigma.vercel.app
+
 Aplicação web para grupos de discipulado cristão. O **discípulo** marca o devocional do dia, escreve o que Deus falou com ele e acompanha a sua sequência (streak). O **líder** vê quem já fez o devocional hoje, lê as reflexões e acompanha os pedidos de oração do grupo.
 
 ## Funcionalidades

@@ -1,26 +1,26 @@
 "use client";
 
 import Link from "next/link";
-import { ChevronRight, Flame, Search } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { Check, ChevronRight, Flame, Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { sinceLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useLeaderFilter, type StatusFilter } from "@/store/leader-filter";
 import type { DiscipleSummary } from "@/types";
 
 const tabs: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "Todos" },
-  { value: "done", label: "Fizeram hoje" },
   { value: "pending", label: "Pendentes" },
+  { value: "done", label: "Fizeram hoje" },
 ];
 
 export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
   const { status, query, setStatus, setQuery } = useLeaderFilter();
   const q = query.trim().toLowerCase();
-  const visible = disciples.filter(
-    (d) =>
-      (status === "all" || (status === "done") === d.doneToday) && (!q || d.name.toLowerCase().includes(q)),
-  );
+  const visible = disciples
+    .filter((d) => (status === "all" || (status === "done") === d.doneToday) && (!q || d.name.toLowerCase().includes(q)))
+    // quem ainda não fez vem primeiro: é com quem o líder precisa falar
+    .sort((a, b) => Number(a.doneToday) - Number(b.doneToday) || a.name.localeCompare(b.name));
 
   return (
     <div className="grid gap-4">
@@ -33,8 +33,8 @@ export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
               aria-selected={status === t.value}
               onClick={() => setStatus(t.value)}
               className={cn(
-                "rounded-md px-3 py-1.5 text-sm transition-colors",
-                status === t.value ? "bg-background font-medium shadow-sm" : "text-muted-foreground hover:text-foreground",
+                "flex-1 rounded-md px-3 py-1.5 text-sm transition-colors focus-visible:outline-2 focus-visible:outline-ring sm:flex-none",
+                status === t.value ? "bg-background font-semibold shadow-sm" : "text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
@@ -48,23 +48,36 @@ export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
       </div>
 
       {visible.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-          {disciples.length === 0 ? "Nenhum discípulo ainda. Compartilhe seu código de convite." : "Ninguém nesse filtro."}
+        <p className="py-6 text-center text-muted-foreground">
+          {disciples.length === 0 ? "Nenhum discípulo ainda. Envie o código de convite abaixo." : "Ninguém nesse filtro."}
         </p>
       ) : (
-        <ul className="divide-y rounded-lg border">
+        <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {visible.map((d) => (
             <li key={d.id}>
-              <Link href={`/lider/discipulos/${d.id}`} className="flex items-center gap-3 p-3 transition-colors hover:bg-muted/60">
+              <Link href={`/lider/discipulos/${d.id}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none">
                 <span
-                  className={cn("size-2.5 shrink-0 rounded-full", d.doneToday ? "bg-emerald-500" : "bg-zinc-300")}
+                  className={cn(
+                    "flex size-8 shrink-0 items-center justify-center rounded-full",
+                    d.doneToday ? "bg-leaf text-white" : "border-2 border-dashed border-input",
+                  )}
                   aria-hidden
-                />
-                <span className="min-w-0 flex-1 truncate font-medium">{d.name}</span>
-                <Badge variant={d.doneToday ? "default" : "outline"}>{d.doneToday ? "Feito" : "Pendente"}</Badge>
-                <span className="flex w-12 items-center justify-end gap-1 text-sm tabular-nums text-amber-600" title="Sequência atual">
+                >
+                  {d.doneToday && <Check className="size-4" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{d.name}</span>
+                  <span className={cn("block text-sm", d.doneToday ? "text-leaf" : "text-muted-foreground")}>
+                    {d.doneToday ? "Fez hoje" : `Último devocional: ${sinceLabel(d.lastDate)}`}
+                  </span>
+                </span>
+                <span
+                  className={cn("flex items-center gap-1 text-sm font-semibold tabular-nums", d.streak > 0 ? "text-flame" : "text-muted-foreground")}
+                  title={`${d.streak} dias seguidos`}
+                >
                   <Flame className="size-4" aria-hidden />
                   {d.streak}
+                  <span className="sr-only">dias seguidos</span>
                 </span>
                 <ChevronRight className="size-4 text-muted-foreground" aria-hidden />
               </Link>

@@ -1,36 +1,55 @@
 import type { Metadata } from "next";
 import { PrayerForm } from "@/components/disciple/prayer-form";
 import { PrayerItem } from "@/components/prayer-item";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireUser } from "@/lib/session";
-import { listPrayers } from "@/lib/services/prayers";
+import { listGroupPrayers, listPrayers } from "@/lib/services/prayers";
 
-export const metadata: Metadata = { title: "Pedidos de oração" };
+export const metadata: Metadata = { title: "Oração" };
 
 export default async function PrayerPage() {
   const user = await requireUser("disciple");
-  const prayers = await listPrayers(user.id);
+  const [mine, wall] = await Promise.all([listPrayers(user.id), listGroupPrayers(user.id)]);
+  const others = wall.filter((p) => p.authorId !== user.id);
 
   return (
     <>
-      <Card>
-        <CardHeader>
-          <CardTitle>Pedidos de oração</CardTitle>
-          <CardDescription>Seu líder vê estes pedidos para orar por você.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <PrayerForm />
-        </CardContent>
-      </Card>
-      {prayers.length === 0 ? (
-        <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">Nenhum pedido ainda.</p>
-      ) : (
-        <ul className="grid gap-3">
-          {prayers.map((p) => (
-            <PrayerItem key={p.id} prayer={p} editable />
-          ))}
-        </ul>
-      )}
+      <section className="grid gap-4">
+        <h1 className="text-2xl font-bold tracking-tight">Pedidos de oração</h1>
+        <PrayerForm />
+      </section>
+
+      <section className="grid gap-4" aria-labelledby="meus">
+        <h2 id="meus" className="text-xl font-bold tracking-tight">
+          Meus pedidos
+        </h2>
+        {mine.length === 0 ? (
+          <p className="text-muted-foreground">Quando você fizer um pedido, ele aparece aqui. Marque “Deus respondeu” quando a resposta vier.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {mine.map((p) => (
+              <PrayerItem key={p.id} prayer={p} editable />
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="grid gap-4" aria-labelledby="mural">
+        <div>
+          <h2 id="mural" className="text-xl font-bold tracking-tight">
+            Mural do grupo
+          </h2>
+          <p className="text-sm text-muted-foreground">Pedidos que seus irmãos compartilharam com todo o grupo.</p>
+        </div>
+        {others.length === 0 ? (
+          <p className="text-muted-foreground">Ninguém do grupo compartilhou um pedido ainda.</p>
+        ) : (
+          <ul className="grid gap-3">
+            {others.map((p) => (
+              <PrayerItem key={p.id} prayer={p} author={p.author} />
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

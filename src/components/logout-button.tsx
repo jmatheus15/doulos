@@ -6,9 +6,8 @@ import { Button } from "@/components/ui/button";
 
 export function LogoutButton() {
   return (
-    <Button variant="ghost" size="sm" onClick={() => signOut({ callbackUrl: "/login" })}>
+    <Button variant="ghost" size="icon" aria-label="Sair" title="Sair" onClick={() => signOut({ callbackUrl: "/login" })}>
       <LogOut aria-hidden />
-      Sair
     </Button>
   );
 }

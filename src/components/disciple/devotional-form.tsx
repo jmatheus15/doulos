@@ -1,34 +1,106 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { BookOpen, Check, Flame, HandHeart, Lock, Pencil } from "lucide-react";
 import { saveDevotionalAction } from "@/actions/devotional";
 import { FormMessage } from "@/components/form-message";
 import { SubmitButton } from "@/components/submit-button";
+import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import type { DevotionalDTO } from "@/types";
 
+/** Painel de hoje: resumo quando já foi feito, formulário quando não (ou ao editar). */
 export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
   const [state, action] = useActionState(saveDevotionalAction, null);
+  const [editing, setEditing] = useState(!today);
   const [done, setDone] = useState(!!today);
-  const [length, setLength] = useState(today?.reflection.length ?? 0);
+  // Campos controlados: o React 19 limpa campos não controlados após o envio, e um erro apagaria o texto
+  const [reflection, setReflection] = useState(today?.reflection ?? "");
+  const [passage, setPassage] = useState(today?.passage ?? "");
+  const [isPrivate, setIsPrivate] = useState(!!today?.private);
+  // Depois de salvar, volta para o resumo
+  const [savedState, setSavedState] = useState(state);
+  if (state !== savedState) {
+    setSavedState(state);
+    if (state?.ok) setEditing(false);
+  }
+
+  if (today && !editing) {
+    return (
+      <div className="grid gap-4 rounded-2xl bg-leaf-soft p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-10 items-center justify-center rounded-full bg-leaf text-white">
+            <Check className="size-5" aria-hidden />
+          </span>
+          <div className="flex-1">
+            <p className="font-semibold">Devocional de hoje feito</p>
+            {today.passage && (
+              <p className="flex items-center gap-1 text-sm text-muted-foreground">
+                <BookOpen className="size-3.5" aria-hidden /> {today.passage}
+              </p>
+            )}
+          </div>
+          <Button variant="outline" size="sm" onClick={() => setEditing(true)}>
+            <Pencil aria-hidden /> Editar
+          </Button>
+        </div>
+        <p className="font-serif text-[17px] leading-relaxed whitespace-pre-line">{today.reflection}</p>
+        {today.private && (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock className="size-3.5" aria-hidden /> Só você lê esta reflexão. Seu líder vê apenas que você fez.
+          </p>
+        )}
+        {(today.reply || today.amen) && (
+          <div className="rounded-lg bg-background p-3 text-sm">
+            {today.amen && (
+              <p className="flex items-center gap-1.5 font-medium text-primary">
+                <HandHeart className="size-4" aria-hidden /> Seu líder disse amém
+              </p>
+            )}
+            {today.reply && <p className={today.amen ? "mt-1.5" : ""}>{today.reply}</p>}
+          </div>
+        )}
+        <FormMessage state={state} />
+      </div>
+    );
+  }
 
   return (
-    <form action={action} className="grid gap-4">
-      <label className="flex cursor-pointer items-center gap-3 rounded-lg border p-3 has-data-checked:border-primary has-data-checked:bg-primary/5">
-        <Checkbox name="done" checked={done} onCheckedChange={setDone} />
-        <span className="font-medium">Fiz meu devocional hoje</span>
-      </label>
+    <form action={action} className="grid gap-5">
+      {/* O check do dia é a chama: acende quando a pessoa marca que fez */}
+      <button
+        type="button"
+        role="checkbox"
+        aria-checked={done}
+        onClick={() => setDone(!done)}
+        className={cn(
+          "group flex items-center gap-4 rounded-2xl border-2 p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+          done ? "border-flame bg-flame-soft" : "border-dashed border-input bg-card hover:border-flame/60",
+        )}
+      >
+        <span
+          className={cn(
+            "flex size-14 shrink-0 items-center justify-center rounded-full transition-all duration-300 motion-safe:group-active:scale-95",
+            done ? "bg-flame text-white shadow-[0_0_0_6px_var(--flame-soft)]" : "bg-muted text-muted-foreground",
+          )}
+        >
+          <Flame className={cn("size-7 transition-transform duration-300", done && "motion-safe:scale-110")} aria-hidden />
+        </span>
+        <span>
+          <span className="block text-lg font-semibold">{done ? "Fiz meu devocional hoje" : "Marque quando terminar seu devocional"}</span>
+          <span className="block text-sm text-muted-foreground">{done ? "Agora conte o que Deus falou com você." : "Toque aqui depois de ler e orar."}</span>
+        </span>
+      </button>
+      {done && <input type="hidden" name="done" value="on" />}
 
       <div className="grid gap-2">
-        <Label htmlFor="passage">Passagem lida (opcional)</Label>
-        <Input id="passage" name="passage" placeholder="Ex.: João 15:1-11" maxLength={120} defaultValue={today?.passage} />
-      </div>
-
-      <div className="grid gap-2">
-        <Label htmlFor="reflection">O que Deus falou com você?</Label>
+        <Label htmlFor="reflection" className="text-base">
+          O que Deus falou com você?
+        </Label>
         <Textarea
           id="reflection"
           name="reflection"
@@ -36,17 +108,38 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
           minLength={10}
           maxLength={5000}
           rows={5}
-          placeholder="Escreva o que você aprendeu, sentiu ou decidiu a partir da leitura…"
-          defaultValue={today?.reflection}
-          onChange={(e) => setLength(e.target.value.length)}
+          placeholder="O que você aprendeu, sentiu ou decidiu a partir da leitura…"
+          value={reflection}
+          onChange={(e) => setReflection(e.target.value)}
+          className="font-serif text-[17px] leading-relaxed"
         />
-        <p className="text-right text-xs text-muted-foreground tabular-nums">{length}/5000</p>
+        <p className="text-right text-xs text-muted-foreground tabular-nums">{reflection.length} de 5000</p>
       </div>
 
+      <div className="grid gap-2">
+        <Label htmlFor="passage">Passagem lida (opcional)</Label>
+        <Input id="passage" name="passage" placeholder="Ex.: João 15:1-11" maxLength={120} value={passage} onChange={(e) => setPassage(e.target.value)} />
+      </div>
+
+      <Label className="cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 font-normal">
+        <Checkbox name="private" checked={isPrivate} onCheckedChange={setIsPrivate} className="mt-0.5" />
+        <span>
+          <span className="block font-medium">Guardar só para mim</span>
+          <span className="block text-sm text-muted-foreground">Seu líder verá que você fez o devocional, mas não o texto.</span>
+        </span>
+      </Label>
+
       <FormMessage state={state} />
-      <SubmitButton disabled={!done} size="lg" pendingText="Salvando…">
-        {today ? "Atualizar devocional" : "Registrar devocional"}
-      </SubmitButton>
+      <div className="flex gap-2">
+        <SubmitButton disabled={!done} size="lg" className="flex-1" pendingText="Salvando…">
+          {today ? "Salvar alterações" : "Registrar devocional"}
+        </SubmitButton>
+        {today && (
+          <Button type="button" variant="ghost" size="lg" onClick={() => setEditing(false)}>
+            Cancelar
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

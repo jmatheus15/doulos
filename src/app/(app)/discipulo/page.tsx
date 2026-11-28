@@ -1,54 +1,61 @@
 import type { Metadata } from "next";
-import { Quote } from "lucide-react";
+import Link from "next/link";
 import { DevotionalForm } from "@/components/disciple/devotional-form";
-import { DevotionalItem } from "@/components/devotional-item";
+import { DevotionalItem, Timeline } from "@/components/devotional-item";
 import { StreakCard } from "@/components/streak-card";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { dayKey } from "@/lib/dates";
+import { buttonVariants } from "@/components/ui/button";
+import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
 import { verseOfDay } from "@/lib/verses";
 
-export const metadata: Metadata = { title: "Devocional" };
+export const metadata: Metadata = { title: "Hoje" };
 
-export default async function DisciplePage() {
+const RECENT = 7;
+
+export default async function DisciplePage({ searchParams }: PageProps<"/discipulo">) {
   const user = await requireUser("disciple");
-  const { today, streak, week, history } = await getOverview(user.id);
-  const verse = verseOfDay(dayKey());
+  const full = (await searchParams).diario === "completo";
+  const { today, streak, week, history } = await getOverview(user.id, full ? 60 : RECENT + 2);
+  const key = dayKey();
+  const verse = verseOfDay(key);
+  const past = history.filter((d) => d.date !== key);
+  const shown = full ? past : past.slice(0, RECENT);
 
   return (
     <>
-      <div className="grid gap-6 md:grid-cols-2">
-        <StreakCard streak={streak} week={week} />
-        <Card className="bg-primary text-primary-foreground">
-          <CardContent className="grid h-full content-center gap-2">
-            <Quote className="size-6 opacity-60" aria-hidden />
-            <blockquote className="text-lg leading-snug font-medium text-balance">{verse.text}</blockquote>
-            <p className="text-sm opacity-80">{verse.ref}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Devocional de hoje</CardTitle>
-          <CardDescription>
-            {today ? "Você já registrou hoje. Pode editar se quiser." : "Marque quando terminar e conte o que Deus falou."}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <DevotionalForm today={today} />
-        </CardContent>
-      </Card>
-
-      <section className="grid gap-3">
-        <h2 className="font-semibold">Meu diário</h2>
-        {history.length === 0 ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-muted-foreground">
-            Seus devocionais vão aparecer aqui.
+      <section className="grid gap-6">
+        <div>
+          <p className="text-sm text-muted-foreground">
+            Olá, {user.name.split(" ")[0]}! Hoje é {formatLongDay(key).toLowerCase()}.
           </p>
+          <blockquote className="mt-3 font-serif text-2xl leading-snug text-balance sm:text-[28px]">
+            “{verse.text}”
+            <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
+          </blockquote>
+        </div>
+        <DevotionalForm key={today?.id ?? "novo"} today={today} />
+      </section>
+
+      <StreakCard streak={streak} week={week} />
+
+      <section className="grid gap-5" aria-labelledby="diario">
+        <h2 id="diario" className="text-xl font-bold tracking-tight">
+          Meu diário
+        </h2>
+        {shown.length === 0 ? (
+          <p className="text-muted-foreground">Os dias anteriores vão aparecer aqui, com o que Deus falou em cada um.</p>
         ) : (
-          history.map((d) => <DevotionalItem key={d.id} devotional={d} />)
+          <Timeline>
+            {shown.map((d) => (
+              <DevotionalItem key={d.id} devotional={d} />
+            ))}
+          </Timeline>
+        )}
+        {!full && past.length > RECENT && (
+          <Link href="/discipulo?diario=completo" className={buttonVariants({ variant: "outline", className: "justify-self-start" })}>
+            Ver diário completo
+          </Link>
         )}
       </section>
     </>

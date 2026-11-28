@@ -15,6 +15,9 @@ export interface DevotionalDTO {
   date: string; // YYYY-MM-DD no fuso de Brasília
   passage: string;
   reflection: string;
+  private: boolean;
+  reply: string;
+  amen: boolean;
 }
 
 export interface StreakInfo {
@@ -29,11 +32,19 @@ export interface DayStatus {
   done: boolean;
 }
 
+export type PrayerVisibility = "group" | "leader";
+
 export interface PrayerDTO {
   id: string;
   text: string;
   answered: boolean;
   createdAt: string;
+  visibility: PrayerVisibility;
+}
+
+export interface GroupPrayerDTO extends PrayerDTO {
+  author: string;
+  authorId: string;
 }
 
 export interface DiscipleSummary {

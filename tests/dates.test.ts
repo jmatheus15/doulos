@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addDays, computeStreak, dayKey, lastDays } from "@/lib/dates";
+import { addDays, computeStreak, dayKey, formatDay, formatLongDay, lastDays, sinceLabel } from "@/lib/dates";
 import { verseOfDay } from "@/lib/verses";
 
 describe("datas e streak", () => {
@@ -36,6 +36,18 @@ describe("datas e streak", () => {
     expect(week).toHaveLength(7);
     expect(week[0].date).toBe("2026-11-20");
     expect(week.at(-1)).toEqual({ date: "2026-11-26", done: true });
+  });
+
+  it("formata datas só com a primeira letra maiúscula", () => {
+    expect(formatDay("2026-11-28")).toMatch(/^Sáb\., 28 de nov/);
+    expect(formatLongDay("2026-11-28")).toBe("Sábado, 28 de novembro");
+  });
+
+  it("diz há quanto tempo foi o último devocional", () => {
+    expect(sinceLabel("2026-11-28", "2026-11-28")).toBe("hoje");
+    expect(sinceLabel("2026-11-27", "2026-11-28")).toBe("ontem");
+    expect(sinceLabel("2026-11-25", "2026-11-28")).toBe("há 3 dias");
+    expect(sinceLabel(null, "2026-11-28")).toBe("nunca registrou");
   });
 
   it("versículo do dia é estável para a mesma data", () => {

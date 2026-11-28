@@ -6,6 +6,9 @@ const devotionalSchema = new Schema(
     date: { type: String, required: true }, // YYYY-MM-DD
     passage: { type: String, default: "" },
     reflection: { type: String, required: true },
+    private: { type: Boolean, default: false }, // só o discípulo lê; o líder vê apenas que o dia foi feito
+    reply: { type: String, default: "" }, // resposta do líder
+    amen: { type: Boolean, default: false }, // "🙏 Amém" do líder
   },
   { timestamps: true },
 );

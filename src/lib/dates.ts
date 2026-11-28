@@ -41,11 +41,25 @@ export function lastDays(keys: string[], n: number, today = dayKey()): DayStatus
   });
 }
 
+const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+
+/** "sáb., 28 de nov." → "Sáb., 28 de nov." (só a primeira letra; CSS capitalize deixava "De"). */
 export function formatDay(key: string) {
-  return new Date(`${key}T12:00:00Z`).toLocaleDateString("pt-BR", {
-    weekday: "short",
-    day: "2-digit",
-    month: "short",
-    timeZone: "UTC",
-  });
+  return upperFirst(
+    new Date(`${key}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" }),
+  );
+}
+
+/** "Sábado, 28 de novembro" */
+export function formatLongDay(key: string) {
+  return upperFirst(
+    new Date(`${key}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }),
+  );
+}
+
+/** Dias desde `key` até hoje: "hoje", "ontem", "há 3 dias". */
+export function sinceLabel(key: string | null, today = dayKey()) {
+  if (!key) return "nunca registrou";
+  const n = Math.round((Date.parse(`${today}T00:00:00Z`) - Date.parse(`${key}T00:00:00Z`)) / 86_400_000);
+  return n <= 0 ? "hoje" : n === 1 ? "ontem" : `há ${n} dias`;
 }

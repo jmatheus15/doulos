@@ -8,12 +8,17 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 
 | Perfil | O que faz |
 | --- | --- |
-| Discípulo | Checkbox "Fiz meu devocional hoje" + passagem lida + "O que Deus falou com você?" (obrigatório) |
+| Discípulo | Marca "Fiz meu devocional hoje" (a chama acende) + "O que Deus falou com você?" (obrigatório) + passagem lida |
+| Discípulo | Reflexão privada: "Guardar só para mim" — o líder vê que o dia foi feito, mas não o texto |
 | Discípulo | Streak atual, maior sequência, total de devocionais e os últimos 7 dias |
 | Discípulo | Versículo do dia e diário com as reflexões anteriores |
-| Discípulo | Pedidos de oração: criar, marcar "Deus respondeu", reabrir, apagar |
+| Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
+| Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam |
+| Discípulo | Vê a resposta e o "Amém" do líder em cada reflexão |
 | Líder | Código de convite do grupo (o discípulo usa no cadastro) |
-| Líder | Painel de hoje: quem fez/está pendente, streak de cada um, filtro e busca |
+| Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
+| Líder | Responde reflexões e diz "Amém" |
+| Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
 | Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, reflexões e pedidos de oração |
 
 ## Tecnologias
@@ -58,6 +63,9 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/devotionals.test.ts` | Registrar/editar devocional, campos obrigatórios |
 | `tests/prayers.test.ts` | CRUD de pedidos de oração |
 | `tests/group.test.ts` | Painel do líder e página do discípulo |
+| `tests/remember-me.test.ts` | "Lembrar de mim": token de 30 dias × 12 h e cookie de navegador |
+| `tests/reply-privacy.test.ts` | Reflexão privada e resposta/amém do líder |
+| `tests/prayer-visibility.test.ts` | Pedido só para o líder × grupo e mural |
 | `tests/leader-filter.test.ts` | Store Zustand do filtro |
 | `tests/security*.test.ts` | Ataques (tabela abaixo) |
 
@@ -75,6 +83,9 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | Senha em texto puro / vazamento do hash | bcrypt; campo `password` com `select: false` | `security.test.ts` |
 | XSS armazenado (`<script>`, `onerror`, `onload`) | React escapa; nada de `dangerouslySetInnerHTML` | `security-xss.test.tsx` |
 | Open redirect (`?callbackUrl=//evil.com`) | `safeCallback` aceita só caminhos internos | `security-xss.test.tsx` |
+| Vazamento de reflexão privada / pedido "só para o líder" | Conteúdo removido no servidor antes de chegar ao líder; mural filtra por `visibility: "group"` e pelo grupo | `reply-privacy.test.ts`, `prayer-visibility.test.ts` |
+| Líder respondendo discípulo de outro grupo (IDOR) | Resposta só se o devocional for de um discípulo do líder e não for privado | `reply-privacy.test.ts` |
+| Sessão esquecida em computador compartilhado | Sem "lembrar de mim", o cookie some ao fechar o navegador e o token expira em 12 h | `remember-me.test.ts` |
 | Payload gigante (DoS) | Limites de tamanho no Zod | `security.test.ts` |
 | Clickjacking / MIME sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `security.test.ts` |
 

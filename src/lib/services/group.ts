@@ -46,6 +46,6 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
     .lean();
   if (!disciple) return null;
   const id = String(disciple._id);
-  const [overview, prayers] = await Promise.all([getOverview(id, 60), listPrayers(id)]);
+  const [overview, prayers] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id)]);
   return { name: disciple.name, email: disciple.email, prayers, ...overview };
 }

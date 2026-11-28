@@ -5,6 +5,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { safeCallback } from "@/lib/safe-redirect";
@@ -22,6 +23,7 @@ export function LoginForm() {
       const res = await signIn("credentials", {
         email: formData.get("email"),
         password: formData.get("password"),
+        remember: String(formData.get("remember") === "on"),
         redirect: false,
       });
       if (res?.ok) {
@@ -34,7 +36,14 @@ export function LoginForm() {
   }
 
   return (
-    <form action={onSubmit} className="grid gap-4">
+    // onSubmit em vez de action: o React 19 limpa formulários com action, e o e-mail sumia após uma senha errada
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        onSubmit(new FormData(e.currentTarget));
+      }}
+      className="grid gap-4"
+    >
       {params.get("cadastro") === "ok" && (
         <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
           Conta criada! Entre com seu e-mail e senha.
@@ -48,6 +57,10 @@ export function LoginForm() {
         <Label htmlFor="password">Senha</Label>
         <Input id="password" name="password" type="password" autoComplete="current-password" required />
       </div>
+      <Label className="w-fit cursor-pointer gap-2 font-normal">
+        <Checkbox name="remember" />
+        Lembrar de mim por 30 dias
+      </Label>
       {error && (
         <p role="alert" className="text-sm text-destructive">
           {error}

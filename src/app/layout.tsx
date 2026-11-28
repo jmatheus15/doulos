@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Geist_Mono, Literata } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({ variable: "--font-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+// Interface com personalidade e legível no celular; serifa de leitura só para o que é "palavra": versículo e reflexões.
+const sans = Bricolage_Grotesque({ variable: "--font-sans", subsets: ["latin"] });
+const serif = Literata({ variable: "--font-serif", subsets: ["latin"], style: ["normal", "italic"] });
+const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Doulos", template: "%s · Doulos" },
@@ -15,8 +17,8 @@ export const viewport: Viewport = { themeColor: "#3b2f8f" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full bg-background font-sans antialiased`}>
-      <body className="flex min-h-full flex-col bg-muted/40">{children}</body>
+    <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${mono.variable} h-full bg-background font-sans antialiased`}>
+      <body className="flex min-h-full flex-col">{children}</body>
     </html>
   );
 }

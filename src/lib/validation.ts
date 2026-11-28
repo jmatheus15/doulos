@@ -39,10 +39,19 @@ export const devotionalSchema = z.object({
     .trim()
     .min(10, "Conte com um pouco mais de detalhe o que Deus falou com você")
     .max(5000, "Texto muito longo (máx. 5000 caracteres)"),
+  private: z
+    .literal("on")
+    .optional()
+    .transform((v) => v === "on"),
+});
+
+export const replySchema = z.object({
+  reply: z.string({ error: "Escreva a resposta" }).trim().min(1, "Escreva a resposta").max(500, "Resposta muito longa (máx. 500)"),
 });
 
 export const prayerSchema = z.object({
   text: z.string({ error: "Escreva o pedido" }).trim().min(3, "Pedido muito curto").max(500, "Pedido muito longo"),
+  visibility: z.enum(["group", "leader"], { error: "Escolha quem vê o pedido" }).default("leader"),
 });
 
 export function firstError(error: z.ZodError) {

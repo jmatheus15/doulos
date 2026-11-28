@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { DevotionalForm } from "@/components/disciple/devotional-form";
-import { DevotionalItem, Timeline } from "@/components/devotional-item";
-import { StreakCard } from "@/components/streak-card";
-import { buttonVariants } from "@/components/ui/button";
+import { DevotionalForm } from "@/components/organisms/devotional-form";
+import { Section } from "@/components/molecules/section-header";
+import { Diary } from "@/components/organisms/diary";
+import { StreakCard } from "@/components/organisms/streak-card";
+import { buttonVariants } from "@/components/atoms/ui/button";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
@@ -34,30 +35,19 @@ export default async function DisciplePage({ searchParams }: PageProps<"/discipu
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
           </blockquote>
         </div>
-        <DevotionalForm key={today?.id ?? "novo"} today={today} />
+        <DevotionalForm today={today} />
       </section>
 
       <StreakCard streak={streak} week={week} />
 
-      <section className="grid gap-5" aria-labelledby="diario">
-        <h2 id="diario" className="text-xl font-bold tracking-tight">
-          Meu diário
-        </h2>
-        {shown.length === 0 ? (
-          <p className="text-muted-foreground">Os dias anteriores vão aparecer aqui, com o que Deus falou em cada um.</p>
-        ) : (
-          <Timeline>
-            {shown.map((d) => (
-              <DevotionalItem key={d.id} devotional={d} />
-            ))}
-          </Timeline>
-        )}
+      <Section id="diario" title="Meu diário">
+        <Diary devotionals={shown} empty="Os dias anteriores vão aparecer aqui, com o que Deus falou em cada um." />
         {!full && past.length > RECENT && (
           <Link href="/discipulo?diario=completo" className={buttonVariants({ variant: "outline", className: "justify-self-start" })}>
             Ver diário completo
           </Link>
         )}
-      </section>
+      </Section>
     </>
   );
 }

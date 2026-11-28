@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { PrayerItem } from "@/components/prayer-item";
+import { Section, SectionHeader } from "@/components/molecules/section-header";
+import { PrayerList } from "@/components/organisms/prayer-list";
 import { requireUser } from "@/lib/session";
 import { listLeaderPrayers } from "@/lib/services/prayers";
 
@@ -13,39 +14,18 @@ export default async function LeaderPrayerPage() {
 
   return (
     <>
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Pedidos de oração</h1>
-        <p className="text-muted-foreground">
-          Todos os pedidos do seu grupo. Os marcados “Só para você” não aparecem no mural dos discípulos.
-        </p>
-      </div>
-
-      <section className="grid gap-4" aria-labelledby="abertos">
-        <h2 id="abertos" className="text-xl font-bold tracking-tight">
-          Orando ({open.length})
-        </h2>
-        {open.length === 0 ? (
-          <p className="text-muted-foreground">Nenhum pedido em aberto.</p>
-        ) : (
-          <ul className="grid gap-3">
-            {open.map((p) => (
-              <PrayerItem key={p.id} prayer={p} author={p.author} leaderView />
-            ))}
-          </ul>
-        )}
-      </section>
-
+      <SectionHeader
+        level={1}
+        title="Pedidos de oração"
+        description="Todos os pedidos do seu grupo. Os marcados “Só para você” não aparecem no mural dos discípulos."
+      />
+      <Section id="abertos" title={`Orando (${open.length})`}>
+        <PrayerList prayers={open} leaderView empty="Nenhum pedido em aberto." />
+      </Section>
       {answered.length > 0 && (
-        <section className="grid gap-4" aria-labelledby="respondidos">
-          <h2 id="respondidos" className="text-xl font-bold tracking-tight">
-            Deus respondeu ({answered.length})
-          </h2>
-          <ul className="grid gap-3">
-            {answered.map((p) => (
-              <PrayerItem key={p.id} prayer={p} author={p.author} leaderView />
-            ))}
-          </ul>
-        </section>
+        <Section id="respondidos" title={`Deus respondeu (${answered.length})`}>
+          <PrayerList prayers={answered} leaderView empty={null} />
+        </Section>
       )}
     </>
   );

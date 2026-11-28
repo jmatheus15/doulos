@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { ValidationError } from "@/lib/errors";
 
+// Mensagens padrão do Zod em português (campos sem mensagem própria, ex.: chamadas diretas à API)
+z.config(z.locales.ptBR());
+
 // Só aceita strings: objetos como { "$ne": null } (injeção NoSQL) são rejeitados aqui.
 const email = z
   .string({ error: "E-mail inválido" })
@@ -11,10 +14,10 @@ const email = z
 
 export const registerSchema = z
   .object({
-    name: z.string().trim().min(2, "Nome muito curto").max(60, "Nome muito longo"),
+    name: z.string({ error: "Informe o nome" }).trim().min(2, "Nome muito curto").max(60, "Nome muito longo"),
     email,
     password: z
-      .string()
+      .string({ error: "Informe a senha" })
       .min(8, "A senha precisa de pelo menos 8 caracteres")
       .max(72, "Senha muito longa")
       .regex(/[A-Za-z]/, "A senha precisa de letras")
@@ -34,7 +37,7 @@ export const loginSchema = z.object({
 
 export const devotionalSchema = z.object({
   done: z.literal(true, { error: "Marque que você fez o devocional" }),
-  passage: z.string().trim().max(120, "Passagem muito longa").default(""),
+  passage: z.string({ error: "Passagem inválida" }).trim().max(120, "Passagem muito longa").default(""),
   reflection: z
     .string({ error: "Conte o que Deus falou com você" })
     .trim()

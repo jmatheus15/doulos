@@ -1,25 +1,22 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { HandHeart, MessageCircle } from "lucide-react";
-import { amenAction, replyAction } from "@/actions/devotional";
-import { FormMessage } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
+import { FormMessage } from "@/components/atoms/form-message";
+import { SubmitButton } from "@/components/atoms/submit-button";
+import { Button } from "@/components/atoms/ui/button";
+import { Textarea } from "@/components/atoms/ui/textarea";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { DevotionalDTO } from "@/types";
 
 /** Ações do líder sobre uma reflexão: dizer amém e responder. */
 export function LeaderReply({ devotional: d }: { devotional: DevotionalDTO }) {
-  const [state, action] = useActionState(replyAction, null);
   const [open, setOpen] = useState(false);
   const [text, setText] = useState(d.reply);
-  const [savedState, setSavedState] = useState(state);
-  if (state !== savedState) {
-    setSavedState(state);
-    if (state?.ok) setOpen(false);
-  }
+  const reply = useApiMutation(() => api<DevotionalDTO>("PUT", `/api/devotionals/${d.id}/reply`, { reply: text }), { onSuccess: () => setOpen(false) });
+  const amen = useApiMutation(() => api<DevotionalDTO>("PUT", `/api/devotionals/${d.id}/amen`, { amen: !d.amen }));
 
   return (
     <div className="grid gap-2">
@@ -30,10 +27,13 @@ export function LeaderReply({ devotional: d }: { devotional: DevotionalDTO }) {
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <form action={amenAction}>
-          <input type="hidden" name="id" value={d.id} />
-          <input type="hidden" name="amen" value={String(!d.amen)} />
-          <SubmitButton variant="outline" size="sm" aria-pressed={d.amen} className={cn(d.amen && "border-primary bg-primary/10 text-primary")}>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            amen.mutate();
+          }}
+        >
+          <SubmitButton variant="outline" size="sm" pending={amen.isPending} aria-pressed={d.amen} className={cn(d.amen && "border-primary bg-primary/10 text-primary")}>
             <HandHeart aria-hidden /> {d.amen ? "Amém enviado" : "Amém"}
           </SubmitButton>
         </form>
@@ -43,11 +43,16 @@ export function LeaderReply({ devotional: d }: { devotional: DevotionalDTO }) {
           </Button>
         )}
       </div>
+      <FormMessage error={amen.error} />
       {open && (
-        <form action={action} className="grid gap-2">
-          <input type="hidden" name="id" value={d.id} />
+        <form
+          className="grid gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            reply.mutate();
+          }}
+        >
           <Textarea
-            name="reply"
             value={text}
             onChange={(e) => setText(e.target.value)}
             required
@@ -57,9 +62,9 @@ export function LeaderReply({ devotional: d }: { devotional: DevotionalDTO }) {
             placeholder="Uma palavra de encorajamento…"
             autoFocus
           />
-          <FormMessage state={state} />
+          <FormMessage error={reply.error} />
           <div className="flex gap-2">
-            <SubmitButton size="sm" pendingText="Enviando…">
+            <SubmitButton size="sm" pending={reply.isPending} pendingText="Enviando…">
               Enviar resposta
             </SubmitButton>
             <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>

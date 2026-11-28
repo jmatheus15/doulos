@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
-import { DiscipleList } from "@/components/leader/disciple-list";
-import { InviteCode } from "@/components/leader/invite-code";
+import { DiscipleList } from "@/components/organisms/disciple-list";
+import { InviteCode } from "@/components/molecules/invite-code";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";

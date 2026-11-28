@@ -1,7 +1,7 @@
 "use client";
 
 import { AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/ui/button";
 
 export default function Error({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   // Mensagem genérica: detalhes técnicos não vão para o usuário.

@@ -1,8 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Logo } from "@/components/logo";
-import { buttonVariants } from "@/components/ui/button";
+import { Logo } from "@/components/atoms/logo";
+import { buttonVariants } from "@/components/atoms/ui/button";
 import { getCurrentUser, homeFor } from "@/lib/session";
 import hero from "@/assets/hero.png";
 

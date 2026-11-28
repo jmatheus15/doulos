@@ -13,15 +13,15 @@ paths:
 | --- | --- | --- | --- |
 | Átomo | `components/atoms` (+ `atoms/ui` do shadcn) | Peça indivisível: botão, campo, logo, mensagem | Só outros átomos de `ui` |
 | Molécula | `components/molecules` | Poucos átomos com um propósito: item de oração, link de navegação | Átomos |
-| Organismo | `components/organisms` | Bloco com comportamento ou dados: formulários, listas, cabeçalho | Moléculas e átomos |
+| Organismo | `components/organisms` | Bloco com comportamento ou dados: formulários, listas, cabeçalho | Outros organismos, moléculas e átomos |
 | Template | `components/templates` | Esqueleto de página sem dados reais | Organismos, moléculas, átomos |
 | Página | `app/**/page.tsx` | Busca os dados e preenche o template | Tudo |
 
-Um componente nunca importa de um nível acima do seu.
+Um componente nunca importa de um nível acima do seu (verificado em `tests/architecture.test.ts`). Molécula que precisa de uma ação recebe a ação pronta por prop/slot (ex.: `PrayerItem` recebe `actions`), em vez de importar um organismo.
 
 ## Dados
 - **Leitura:** Server Component chama o service direto. Sem `useEffect` para buscar dados.
-- **Escrita:** componente cliente usa `useMutation` (TanStack Query) com o cliente de `src/lib/api/client.ts`; no sucesso, `router.refresh()`.
+- **Escrita:** componente cliente usa `useApiMutation` (`src/hooks/use-api-mutation.ts`, sobre o `useMutation` do TanStack Query) com o cliente `api()` de `src/lib/api/client.ts`. Ele chama `router.refresh()` no sucesso e manda para o login em 401. Envio com `onSubmit` + `preventDefault`.
 - **Estado de interface** (filtros, abertos/fechados) no Zustand (`src/store`) quando é compartilhado; `useState` quando é local.
 - `"use client"` só nas folhas interativas.
 

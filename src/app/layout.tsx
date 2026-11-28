@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Bricolage_Grotesque, Geist_Mono, Literata } from "next/font/google";
 import "./globals.css";
+import { Providers } from "./providers";
 
 // Interface com personalidade e legível no celular; serifa de leitura só para o que é "palavra": versículo e reflexões.
 const sans = Bricolage_Grotesque({ variable: "--font-sans", subsets: ["latin"] });
@@ -18,7 +19,9 @@ export const viewport: Viewport = { themeColor: "#3b2f8f" };
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${mono.variable} h-full bg-background font-sans antialiased`}>
-      <body className="flex min-h-full flex-col">{children}</body>
+      <body className="flex min-h-full flex-col">
+        <Providers>{children}</Providers>
+      </body>
     </html>
   );
 }

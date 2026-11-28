@@ -7,8 +7,6 @@ export interface SessionUser {
   role: Role;
 }
 
-export type ActionResult = { ok: boolean; message: string };
-export type ActionState = ActionResult | null;
 
 export interface DevotionalDTO {
   id: string;

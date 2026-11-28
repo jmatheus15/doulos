@@ -1,11 +1,10 @@
 /**
- * Proteção em camadas: proxy (antes de renderizar) + requireUser (pages e server actions).
+ * Proteção em camadas: proxy (antes de renderizar) + requireUser (pages). A API está em api.test.ts.
  */
 import { encode, type JWT } from "next-auth/jwt";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/types";
-import { makeDisciple, makeLeader } from "./helpers";
 
 const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 
@@ -18,13 +17,9 @@ vi.mock("next/navigation", () => ({
     throw new Error(`REDIRECT:${url}`);
   },
 }));
-vi.mock("next/cache", () => ({ revalidatePath: () => {} }));
 
 const { proxy } = await import("@/proxy");
 const { requireUser } = await import("@/lib/session");
-const { createPrayerAction, deletePrayerAction } = await import("@/actions/prayer");
-const { saveDevotionalAction } = await import("@/actions/devotional");
-const { createPrayer, listPrayers } = await import("@/lib/services/prayers");
 
 async function request(path: string, token?: JWT, secret = "test-secret") {
   const headers = new Headers();
@@ -59,7 +54,7 @@ describe("proxy (camada antes da renderização)", () => {
   });
 });
 
-describe("requireUser e server actions (camada do backend)", () => {
+describe("requireUser (camada do servidor nas páginas)", () => {
   beforeEach(() => {
     session.user = null;
   });
@@ -72,34 +67,5 @@ describe("requireUser e server actions (camada do backend)", () => {
     session.user = { id: "1", name: "A", email: "a@a.com", role: "disciple" };
     await expect(requireUser("leader")).rejects.toThrow("REDIRECT:/discipulo");
   });
-
-  it("action chamada direto sem login não grava nada", async () => {
-    const fd = new FormData();
-    fd.set("text", "pedido anônimo");
-    await expect(createPrayerAction(null, fd)).rejects.toThrow("REDIRECT:/login");
-  });
-
-  it("líder não consegue registrar devocional via action", async () => {
-    const leader = await makeLeader();
-    session.user = { id: leader.id, name: "L", email: leader.email, role: "leader" };
-    const fd = new FormData();
-    fd.set("done", "on");
-    fd.set("reflection", "tentando burlar o papel");
-    await expect(saveDevotionalAction(null, fd)).rejects.toThrow("REDIRECT:/lider");
-  });
-
-  it("action usa o id da sessão, não um id enviado no formulário", async () => {
-    const { inviteCode } = await makeLeader();
-    const vitima = await makeDisciple(inviteCode);
-    const atacante = await makeDisciple(inviteCode);
-    await createPrayer(vitima.id, { text: "Pedido da vítima" });
-    const [p] = await listPrayers(vitima.id);
-
-    session.user = { id: atacante.id, name: "X", email: atacante.email, role: "disciple" };
-    const fd = new FormData();
-    fd.set("id", p.id);
-    fd.set("user", vitima.id);
-    await deletePrayerAction(fd);
-    expect(await listPrayers(vitima.id)).toHaveLength(1);
-  });
+  // Server Actions saíram (ADR 0006): os mesmos ataques na API estão em tests/api.test.ts
 });

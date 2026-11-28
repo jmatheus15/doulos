@@ -218,3 +218,13 @@ describe("erros internos", () => {
     expect(await res.text()).not.toContain("xyz");
   });
 });
+
+describe("mensagens de validação", () => {
+  it("campo ausente responde em português", async () => {
+    const r = await call(users.POST, "POST", { body: {} });
+    expect(r.status).toBe(422);
+    expect(r.json.error.message).toBe("Informe o nome");
+    const typo = await call(users.POST, "POST", { body: { name: "Ana", email: "a@x.com", password: "senha1234", role: "leader", inviteCode: 123 } });
+    expect(typo.json.error.message).not.toMatch(/Invalid|expected/);
+  });
+});

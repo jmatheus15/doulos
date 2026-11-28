@@ -33,7 +33,7 @@ export function StreakCard({ streak, week, viewer = "self" }: { streak: StreakIn
         </span>
         <div>
           <p className="text-3xl leading-none font-bold tracking-tight tabular-nums">
-            {streak.current} <span className="text-lg font-semibold">{plural(streak.current)} seguidos</span>
+            {streak.current} <span className="text-lg font-semibold">{streak.current === 1 ? "dia" : "dias seguidos"}</span>
           </p>
           <p className="mt-1 text-sm text-muted-foreground">{message(streak, viewer)}</p>
         </div>

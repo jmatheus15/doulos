@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import { registerAction } from "@/actions/auth";
-import { FormMessage } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { FormMessage } from "@/components/atoms/form-message";
+import { SubmitButton } from "@/components/atoms/submit-button";
+import { Input } from "@/components/atoms/ui/input";
+import { Label } from "@/components/atoms/ui/label";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { Role } from "@/types";
 
@@ -15,11 +17,21 @@ const roles: { value: Role; title: string; desc: string }[] = [
 ];
 
 export function RegisterForm() {
-  const [state, action] = useActionState(registerAction, null);
+  const router = useRouter();
   const [role, setRole] = useState<Role>("disciple");
+  const register = useApiMutation((body: Record<string, FormDataEntryValue>) => api("POST", "/api/users", body), {
+    onSuccess: () => router.push("/login?cadastro=ok"),
+  });
 
   return (
-    <form action={action} className="grid gap-4">
+    // onSubmit (não action): o React 19 limparia os campos e um erro obrigaria a digitar tudo de novo
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        register.mutate(Object.fromEntries(new FormData(e.currentTarget)));
+      }}
+    >
       <fieldset className="grid gap-2 sm:grid-cols-2">
         <legend className="sr-only">Perfil</legend>
         {roles.map((r) => (
@@ -63,8 +75,8 @@ export function RegisterForm() {
           <Input id="inviteCode" name="inviteCode" required maxLength={12} className="uppercase" />
         </div>
       )}
-      <FormMessage state={state} />
-      <SubmitButton size="lg" pendingText="Criando conta…">
+      <FormMessage error={register.error} />
+      <SubmitButton size="lg" pending={register.isPending} pendingText="Criando conta…">
         Criar conta
       </SubmitButton>
     </form>

@@ -1,0 +1,60 @@
+import { AppError, ForbiddenError, UnauthorizedError, UnsupportedMediaTypeError, ValidationError } from "@/lib/errors";
+import { getCurrentUser } from "@/lib/session";
+import type { Role, SessionUser } from "@/types";
+
+type Ctx<P> = { params: Promise<P> };
+type Args<P, U> = { req: Request; user: U; params: P; body: unknown };
+type Options = { role?: Role; status?: number };
+
+const WITH_BODY = new Set(["POST", "PUT", "PATCH"]);
+
+export function errorResponse(error: unknown) {
+  if (error instanceof AppError) {
+    return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status });
+  }
+  console.error(error);
+  // Nada do erro interno vai para o cliente
+  return Response.json({ error: { code: "internal_error", message: "Erro interno. Tente de novo." } }, { status: 500 });
+}
+
+async function readBody(req: Request) {
+  if (!WITH_BODY.has(req.method)) return undefined;
+  // Só JSON: um formulário HTML de outro site não consegue enviar application/json com o cookie (ADR 0009)
+  if (!req.headers.get("content-type")?.includes("application/json")) throw new UnsupportedMediaTypeError();
+  try {
+    return await req.json();
+  } catch {
+    throw new ValidationError("JSON inválido");
+  }
+}
+
+function respond(result: unknown, status: number) {
+  return result === undefined ? new Response(null, { status: 204 }) : Response.json(result, { status });
+}
+
+/** Rota que exige login (e, opcionalmente, um papel). Erros viram { error: { code, message } } com o status do AppError. */
+export function route<P = Record<string, never>>(fn: (args: Args<P, SessionUser>) => Promise<unknown>, { role, status = 200 }: Options = {}) {
+  return async (req: Request, ctx: Ctx<P>) => {
+    try {
+      const user = await getCurrentUser();
+      if (!user) throw new UnauthorizedError();
+      if (role && user.role !== role) throw new ForbiddenError();
+      const body = await readBody(req);
+      return respond(await fn({ req, user, params: await ctx.params, body }), status);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}
+
+/** Rota pública (ex.: cadastro). */
+export function publicRoute<P = Record<string, never>>(fn: (args: Args<P, null>) => Promise<unknown>, { status = 200 }: Options = {}) {
+  return async (req: Request, ctx: Ctx<P>) => {
+    try {
+      const body = await readBody(req);
+      return respond(await fn({ req, user: null, params: await ctx.params, body }), status);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}

@@ -36,8 +36,10 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 
 ```bash
 npm install
-cp .env.example .env.local   # preencha MONGODB_URI e NEXTAUTH_SECRET
-npm run dev                  # http://localhost:3000
+cp .env.example .env.local   # preencha NEXTAUTH_SECRET; MONGODB_URI pode apontar para o banco local abaixo
+npm run db:local             # terminal 1: MongoDB em memória (mongodb://127.0.0.1:27999/doulos)
+npm run seed                 # dados de demonstração (só funciona em banco local)
+npm run dev                  # terminal 2: http://localhost:3000
 ```
 
 Gere o `NEXTAUTH_SECRET` com:
@@ -47,6 +49,22 @@ node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
 ```
 
 **Primeiro uso:** cadastre-se como **líder**, copie o código de convite do painel e cadastre um **discípulo** com esse código.
+
+## API REST
+
+O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend e testável pelo Postman. Rotas, papéis e convenções estão no [ADR 0005](docs/adr/0005-api-rest-em-route-handlers-do-next.md).
+
+- Autenticação pelo cookie de sessão do NextAuth: `GET /api/auth/csrf` e depois `POST /api/auth/callback/credentials` (formulário com `csrfToken`, `email`, `password`).
+- Corpo sempre em JSON (`Content-Type: application/json`; outro tipo responde 415).
+- Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
+
+### Postman
+
+Importe `docs/postman/Doulos.postman_collection.json` e um dos ambientes (`local` ou `producao`) da mesma pasta. Rode as pastas na ordem: o login guarda o cookie e os ids passam de uma chamada para a próxima. Pela linha de comando, com o app local rodando e o seed aplicado:
+
+```bash
+npm run api:test
+```
 
 ## Testes
 
@@ -60,6 +78,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak, fuso de Brasília, semana, versículo do dia |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
+| `tests/api.test.ts` | Rotas da API: status, formato de erro, 401/403/404/409/415/422, IDOR e mass assignment |
 | `tests/devotionals.test.ts` | Registrar/editar devocional, campos obrigatórios |
 | `tests/prayers.test.ts` | CRUD de pedidos de oração |
 | `tests/group.test.ts` | Painel do líder e página do discípulo |
@@ -101,14 +120,19 @@ src/
       discipulo/  devocional e oracao/
       lider/      painel e discipulos/[id]/
     api/auth/     rota do NextAuth
-  actions/        Server Actions (verificam a sessão e chamam revalidatePath)
+  actions/        Server Actions (ponte temporária até o frontend usar a API)
   components/     componentes (ui/ = shadcn)
-  lib/            db (Singleton), auth, sessão, validação, datas, services/ (regras de negócio)
+  lib/            db (Singleton), auth, sessão, validação, datas, errors (hierarquia de erros)
+    services/     regras de negócio (única fonte de verdade)
+    api/          handler da API (auth, JSON, erros → resposta)
   models/         schemas Mongoose
   store/          Zustand
   types/          tipos TypeScript
   proxy.ts        proteção de rotas antes da renderização
 tests/            testes Vitest
+docs/adr/         decisões de arquitetura (ADRs)
+docs/postman/     coleção e ambientes do Postman
+scripts/          banco local e seed
 ```
 
 ## Deploy na Vercel

@@ -35,6 +35,7 @@ export function PrayerItem({
         <div className="flex gap-2">
           <form action={togglePrayerAction}>
             <input type="hidden" name="id" value={prayer.id} />
+            <input type="hidden" name="answered" value={String(!prayer.answered)} />
             <SubmitButton variant="outline" size="sm">
               {prayer.answered ? <Undo2 aria-hidden /> : <Check aria-hidden />}
               {prayer.answered ? "Reabrir" : "Deus respondeu"}

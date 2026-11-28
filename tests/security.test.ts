@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { securityHeaders } from "../next.config";
 import { saveTodayDevotional } from "@/lib/services/devotionals";
 import { getDiscipleDetail } from "@/lib/services/group";
-import { createPrayer, deletePrayer, listPrayers, togglePrayer } from "@/lib/services/prayers";
+import { NotFoundError, ValidationError } from "@/lib/errors";
+import { createPrayer, deletePrayer, listPrayers, setPrayerAnswered } from "@/lib/services/prayers";
 import { MAX_FAILED_LOGINS, registerUser, verifyCredentials } from "@/lib/services/users";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
@@ -22,8 +23,7 @@ describe("A03 Injeção NoSQL", () => {
 
   it("cadastro com operador no código de convite não entra em grupo qualquer", async () => {
     await makeLeader();
-    const res = await registerUser({ name: "Eva", email: "eva@x.com", password: "senha1234", role: "disciple", inviteCode: { $ne: null } });
-    expect(res.ok).toBe(false);
+    await expect(registerUser({ name: "Eva", email: "eva@x.com", password: "senha1234", role: "disciple", inviteCode: { $ne: null } })).rejects.toThrow(ValidationError);
     expect(await User.exists({ email: "eva@x.com" })).toBeNull();
   });
 
@@ -31,7 +31,7 @@ describe("A03 Injeção NoSQL", () => {
     const { inviteCode } = await makeLeader();
     const d = await makeDisciple(inviteCode);
     await createPrayer(d.id, { text: "Pedido importante" });
-    expect(await deletePrayer(d.id, { $ne: null })).toBe(false);
+    await expect(deletePrayer(d.id, { $ne: null })).rejects.toThrow(NotFoundError);
     expect(await Prayer.countDocuments()).toBe(1);
   });
 
@@ -50,8 +50,8 @@ describe("A01 Controle de acesso quebrado (IDOR)", () => {
     await createPrayer(vitima.id, { text: "Pedido da vítima" });
     const [p] = await listPrayers(vitima.id);
 
-    expect(await togglePrayer(atacante.id, p.id)).toBe(false);
-    expect(await deletePrayer(atacante.id, p.id)).toBe(false);
+    await expect(setPrayerAnswered(atacante.id, p.id, { answered: true })).rejects.toThrow(NotFoundError);
+    await expect(deletePrayer(atacante.id, p.id)).rejects.toThrow(NotFoundError);
     expect((await listPrayers(vitima.id))[0]).toMatchObject({ answered: false });
   });
 
@@ -77,8 +77,7 @@ describe("A01 Controle de acesso quebrado (IDOR)", () => {
 
 describe("Escalada de privilégio / mass assignment", () => {
   it("não aceita papel inventado como 'admin'", async () => {
-    const res = await registerUser({ name: "Hacker", email: "h@x.com", password: "senha1234", role: "admin" });
-    expect(res.ok).toBe(false);
+    await expect(registerUser({ name: "Hacker", email: "h@x.com", password: "senha1234", role: "admin" })).rejects.toThrow(ValidationError);
   });
 
   it("campos extras do formulário são ignorados no cadastro", async () => {
@@ -124,7 +123,7 @@ describe("A07 Falhas de autenticação", () => {
 
   it("recusa senha fraca", async () => {
     for (const password of ["123", "abcdefgh", "12345678"]) {
-      expect((await registerUser({ name: "Ana", email: "ana@x.com", password, role: "leader" })).ok).toBe(false);
+      await expect(registerUser({ name: "Ana", email: "ana@x.com", password, role: "leader" })).rejects.toThrow(ValidationError);
     }
   });
 });
@@ -149,8 +148,7 @@ describe("Negação de serviço por payload gigante", () => {
   it("recusa reflexão acima de 5000 caracteres", async () => {
     const { inviteCode } = await makeLeader();
     const d = await makeDisciple(inviteCode);
-    const res = await saveTodayDevotional(d.id, { ...validDevotional, reflection: "a".repeat(5001) });
-    expect(res.ok).toBe(false);
+    await expect(saveTodayDevotional(d.id, { ...validDevotional, reflection: "a".repeat(5001) })).rejects.toThrow(ValidationError);
   });
 
   it("recusa e-mail enorme no login sem consultar o banco", async () => {

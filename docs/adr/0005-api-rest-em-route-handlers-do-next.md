@@ -26,7 +26,7 @@ API REST em `src/app/api/**/route.ts`, rotas em inglês e no plural:
 | `GET /api/leader/disciples/:id` | líder | Detalhe de um discípulo do grupo |
 | `GET /api/leader/prayers` | líder | Todos os pedidos do grupo |
 
-Convenções: `handler()` (`src/lib/api/handler.ts`) autentica pela sessão do NextAuth (cookie), confere o papel, lê o JSON e converte erros. Sucesso devolve o recurso (`200`/`201`) ou `204`; erro devolve `{ "error": { "code", "message" } }`. Estados mudam com valor explícito (PATCH/PUT idempotentes), não com "toggle". Login e logout continuam nas rotas do NextAuth (`/api/auth/*`).
+Convenções: `handler()` (`src/lib/api/handler.ts`) autentica pela sessão do NextAuth (cookie), confere o papel, lê o JSON e converte erros. Sucesso devolve o recurso (`200`/`201`) ou `204`; erro devolve `{ "error": { "code", "message" } }`. Estados mudam com valor explícito (PATCH/PUT idempotentes), não com "toggle". Login e logout continuam nas rotas do NextAuth (`/api/auth/*`). Campos de estado são booleanos JSON de verdade (`done`, `private`, `amen`, `answered`), não o `"on"` de formulários HTML.
 
 ## Alternativas consideradas
 

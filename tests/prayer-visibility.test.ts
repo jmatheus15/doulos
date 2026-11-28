@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createPrayer, listGroupPrayers, listLeaderPrayers, listPrayers } from "@/lib/services/prayers";
+import { ValidationError } from "@/lib/errors";
 import { Prayer } from "@/models/Prayer";
 import { makeDisciple, makeLeader } from "./helpers";
 
@@ -63,7 +64,7 @@ describe("segurança do mural", () => {
   it("visibilidade inventada é recusada", async () => {
     const { inviteCode } = await makeLeader();
     const a = await makeDisciple(inviteCode);
-    expect((await createPrayer(a.id, { text: "Pedido", visibility: "public" })).ok).toBe(false);
-    expect((await createPrayer(a.id, { text: "Pedido", visibility: { $ne: null } })).ok).toBe(false);
+    await expect(createPrayer(a.id, { text: "Pedido", visibility: "public" })).rejects.toThrow(ValidationError);
+    await expect(createPrayer(a.id, { text: "Pedido", visibility: { $ne: null } })).rejects.toThrow(ValidationError);
   });
 });

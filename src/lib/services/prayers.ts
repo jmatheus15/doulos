@@ -1,9 +1,10 @@
 import { isValidObjectId, type Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { firstError, prayerSchema } from "@/lib/validation";
+import { NotFoundError } from "@/lib/errors";
+import { answeredSchema, parse, prayerSchema } from "@/lib/validation";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
-import type { ActionResult, GroupPrayerDTO, PrayerDTO, PrayerVisibility } from "@/types";
+import type { GroupPrayerDTO, PrayerDTO, PrayerVisibility } from "@/types";
 
 type Lean = { _id: unknown; user?: unknown; text: string; answered: boolean; createdAt: Date; visibility?: PrayerVisibility | null };
 
@@ -17,12 +18,11 @@ const toDTO = (p: Lean): PrayerDTO => ({
 
 const ORDER = { answered: 1, createdAt: -1 } as const;
 
-export async function createPrayer(userId: string, input: unknown): Promise<ActionResult> {
-  const parsed = prayerSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: firstError(parsed.error) };
+export async function createPrayer(userId: string, input: unknown): Promise<PrayerDTO> {
+  const { text, visibility } = parse(prayerSchema, input);
   await connectDB();
-  await Prayer.create({ user: userId, text: parsed.data.text, visibility: parsed.data.visibility });
-  return { ok: true, message: parsed.data.visibility === "group" ? "Pedido compartilhado com o grupo" : "Pedido enviado só para o líder" };
+  const doc = await Prayer.create({ user: userId, text, visibility });
+  return toDTO(doc.toObject());
 }
 
 export async function listPrayers(userId: string): Promise<PrayerDTO[]> {
@@ -57,19 +57,21 @@ export async function listLeaderPrayers(leaderId: string, limit = 100): Promise<
   return withAuthors(members, {}, limit);
 }
 
-// Toda consulta filtra por { _id, user }: ninguém altera pedido de outra pessoa (IDOR).
-export async function togglePrayer(userId: string, id: unknown): Promise<boolean> {
-  if (!isValidObjectId(id)) return false;
+// Toda alteração filtra por { _id, user }: pedido de outra pessoa responde 404 (IDOR).
+const notFound = () => new NotFoundError("Pedido não encontrado");
+
+export async function setPrayerAnswered(userId: string, id: unknown, input: unknown): Promise<PrayerDTO> {
+  const { answered } = parse(answeredSchema, input);
+  if (!isValidObjectId(id)) throw notFound();
   await connectDB();
-  const res = await Prayer.updateOne({ _id: id, user: userId }, [{ $set: { answered: { $not: "$answered" } } }], {
-    updatePipeline: true,
-  });
-  return res.modifiedCount === 1;
+  const doc = await Prayer.findOneAndUpdate({ _id: id, user: userId }, { $set: { answered } }, { returnDocument: "after" }).lean<Lean>();
+  if (!doc) throw notFound();
+  return toDTO(doc);
 }
 
-export async function deletePrayer(userId: string, id: unknown): Promise<boolean> {
-  if (!isValidObjectId(id)) return false;
+export async function deletePrayer(userId: string, id: unknown): Promise<void> {
+  if (!isValidObjectId(id)) throw notFound();
   await connectDB();
   const res = await Prayer.deleteOne({ _id: id, user: userId });
-  return res.deletedCount === 1;
+  if (res.deletedCount !== 1) throw notFound();
 }

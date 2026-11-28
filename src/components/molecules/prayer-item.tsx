@@ -1,21 +1,20 @@
-import { Check, Lock, Trash2, Undo2, Users } from "lucide-react";
-import { deletePrayerAction, togglePrayerAction } from "@/actions/prayer";
-import { SubmitButton } from "@/components/submit-button";
+import { Lock, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PrayerDTO } from "@/types";
 
 const audience = { leader: { label: "Só o líder", Icon: Lock }, group: { label: "Grupo", Icon: Users } };
 
+/** Um pedido de oração. As ações (responder, apagar) entram pelo slot `actions`, vindas de um organismo. */
 export function PrayerItem({
   prayer,
-  editable = false,
   author,
   leaderView = false,
+  actions,
 }: {
   prayer: PrayerDTO;
-  editable?: boolean;
   author?: string;
   leaderView?: boolean;
+  actions?: React.ReactNode;
 }) {
   const { label, Icon } = audience[prayer.visibility];
   return (
@@ -31,24 +30,7 @@ export function PrayerItem({
           {prayer.answered && <span className="font-semibold text-leaf">Deus respondeu 🙌</span>}
         </p>
       </div>
-      {editable && (
-        <div className="flex gap-2">
-          <form action={togglePrayerAction}>
-            <input type="hidden" name="id" value={prayer.id} />
-            <input type="hidden" name="answered" value={String(!prayer.answered)} />
-            <SubmitButton variant="outline" size="sm">
-              {prayer.answered ? <Undo2 aria-hidden /> : <Check aria-hidden />}
-              {prayer.answered ? "Reabrir" : "Deus respondeu"}
-            </SubmitButton>
-          </form>
-          <form action={deletePrayerAction} className="ml-auto">
-            <input type="hidden" name="id" value={prayer.id} />
-            <SubmitButton variant="ghost" size="sm" confirmText="Apagar este pedido de oração? Não dá para desfazer." className="text-destructive">
-              <Trash2 aria-hidden /> Apagar
-            </SubmitButton>
-          </form>
-        </div>
-      )}
+      {actions}
     </li>
   );
 }

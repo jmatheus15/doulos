@@ -1,13 +1,14 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Lock, Users } from "lucide-react";
-import { createPrayerAction } from "@/actions/prayer";
-import { FormMessage } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
-import { Textarea } from "@/components/ui/textarea";
+import { FormMessage } from "@/components/atoms/form-message";
+import { SubmitButton } from "@/components/atoms/submit-button";
+import { Textarea } from "@/components/atoms/ui/textarea";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
-import type { PrayerVisibility } from "@/types";
+import type { PrayerDTO, PrayerVisibility } from "@/types";
 
 const options: { value: PrayerVisibility; label: string; hint: string; Icon: typeof Lock }[] = [
   { value: "leader", label: "Só meu líder", hint: "Ninguém mais do grupo vê", Icon: Lock },
@@ -15,13 +16,24 @@ const options: { value: PrayerVisibility; label: string; hint: string; Icon: typ
 ];
 
 export function PrayerForm() {
-  const [state, action] = useActionState(createPrayerAction, null);
+  const [text, setText] = useState("");
   const [visibility, setVisibility] = useState<PrayerVisibility>("leader");
+  const create = useApiMutation((body: { text: string; visibility: PrayerVisibility }) => api<PrayerDTO>("POST", "/api/prayers", body), {
+    onSuccess: () => setText(""),
+  });
+  const sentTo = create.data?.visibility === "group" ? "Pedido compartilhado com o grupo" : "Pedido enviado só para o líder";
 
   return (
-    <form action={action} className="grid gap-4">
+    <form
+      className="grid gap-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        create.mutate({ text, visibility });
+      }}
+    >
       <Textarea
-        name="text"
+        value={text}
+        onChange={(e) => setText(e.target.value)}
         required
         minLength={3}
         maxLength={500}
@@ -40,14 +52,7 @@ export function PrayerForm() {
               visibility === value ? "border-primary bg-primary/5" : "border-border hover:bg-muted",
             )}
           >
-            <input
-              type="radio"
-              name="visibility"
-              value={value}
-              checked={visibility === value}
-              onChange={() => setVisibility(value)}
-              className="sr-only"
-            />
+            <input type="radio" name="visibility" value={value} checked={visibility === value} onChange={() => setVisibility(value)} className="sr-only" />
             <span className="flex items-center gap-1.5 font-semibold">
               <Icon className="size-4" aria-hidden /> {label}
             </span>
@@ -55,8 +60,8 @@ export function PrayerForm() {
           </label>
         ))}
       </fieldset>
-      <FormMessage state={state} />
-      <SubmitButton size="lg" pendingText="Enviando…">
+      <FormMessage error={create.error} success={create.isSuccess ? sentTo : null} />
+      <SubmitButton size="lg" pending={create.isPending} pendingText="Enviando…">
         {visibility === "group" ? "Compartilhar com o grupo" : "Enviar para o líder"}
       </SubmitButton>
     </form>

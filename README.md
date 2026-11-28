@@ -119,12 +119,12 @@ src/
     (app)/        área logada: layout com menu, loading.tsx e error.tsx
       discipulo/  devocional e oracao/
       lider/      painel e discipulos/[id]/
-    api/auth/     rota do NextAuth
-  actions/        Server Actions (ponte temporária até o frontend usar a API)
-  components/     componentes (ui/ = shadcn)
+    api/          API REST (ADR 0005); api/auth/ é o NextAuth
+  components/     Atomic Design: atoms (+ ui do shadcn), molecules, organisms, templates
+  hooks/          useApiMutation (escritas pela API com TanStack Query)
   lib/            db (Singleton), auth, sessão, validação, datas, errors (hierarquia de erros)
     services/     regras de negócio (única fonte de verdade)
-    api/          handler da API (auth, JSON, erros → resposta)
+    api/          handler da API (auth, JSON, erros → resposta) e cliente do frontend
   models/         schemas Mongoose
   store/          Zustand
   types/          tipos TypeScript

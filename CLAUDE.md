@@ -19,6 +19,8 @@ Next.js 16 (App Router, `src/`) · TypeScript · MongoDB Atlas + Mongoose · Nex
 | `npx tsc --noEmit` · `npx eslint` · `npm run build` | Tipos, lint e build de produção |
 | `npm run api:test` | Roda a coleção do Postman (Newman) contra o app local |
 
+Atenção: não rode `npm run build` com o `npm run dev` ligado. Os dois escrevem em `.next` e o servidor de desenvolvimento passa a responder 404 nas rotas novas. Se acontecer, pare o dev, apague `.next` e suba de novo.
+
 ## Arquitetura (resumo; detalhes em `docs/adr/`)
 
 ```
@@ -29,6 +31,7 @@ src/
     molecules/    combinações pequenas (item de oração, link de navegação…)
     organisms/    blocos com comportamento (formulários, listas, cabeçalho…)
     templates/    esqueletos de página (casca do app, casca de autenticação)
+  hooks/          useApiMutation (escritas pela API)
   lib/
     services/     regras de negócio (única fonte de verdade)
     api/          adaptadores HTTP: handler, erros → resposta, cliente do front

@@ -9,7 +9,16 @@ Os componentes estavam agrupados por perfil (auth, disciple, leader), o que esco
 
 ## Decisão
 
-Pastas por nível em `src/components`: `atoms` (com `atoms/ui` para os primitivos do shadcn, configurado em `components.json` para o `shadcn add` continuar funcionando), `molecules`, `organisms`, `templates`. As páginas do Atomic Design são as rotas em `src/app`. Um componente só importa de níveis iguais ou abaixo.
+Inventário atual:
+
+| Nível | Componentes |
+| --- | --- |
+| Átomos | `ui/*` (shadcn), `Logo`, `SubmitButton`, `FormMessage`, `EmptyState`, `LogoutButton` |
+| Moléculas | `NavLinks`, `SectionHeader`/`Section`, `DevotionalItem`/`Timeline`, `PrayerItem`, `InviteCode` |
+| Organismos | `AppHeader`, `LoginForm`, `RegisterForm`, `DevotionalForm`, `StreakCard`, `Diary`, `LeaderReply`, `PrayerForm`, `PrayerList`, `PrayerActions`, `DiscipleList` |
+| Templates | `AppShell`, `AuthShell` |
+
+Pastas por nível em `src/components`: `atoms` (com `atoms/ui` para os primitivos do shadcn, configurado em `components.json` para o `shadcn add` continuar funcionando), `molecules`, `organisms`, `templates`. As páginas do Atomic Design são as rotas em `src/app`. Um componente só importa de níveis iguais ou abaixo; `tests/architecture.test.ts` falha se alguém quebrar a regra. Quando uma molécula precisa de comportamento (ex.: o item de oração com botões), ela recebe o organismo pronto por slot (`actions`), em vez de importá-lo (composição, ADR 0008).
 
 ## Alternativas consideradas
 

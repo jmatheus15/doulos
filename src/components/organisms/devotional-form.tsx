@@ -1,21 +1,21 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { BookOpen, Check, Flame, HandHeart, Lock, Pencil } from "lucide-react";
-import { saveDevotionalAction } from "@/actions/devotional";
-import { FormMessage } from "@/components/form-message";
-import { SubmitButton } from "@/components/submit-button";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { FormMessage } from "@/components/atoms/form-message";
+import { SubmitButton } from "@/components/atoms/submit-button";
+import { Button } from "@/components/atoms/ui/button";
+import { Checkbox } from "@/components/atoms/ui/checkbox";
+import { Input } from "@/components/atoms/ui/input";
+import { Label } from "@/components/atoms/ui/label";
+import { Textarea } from "@/components/atoms/ui/textarea";
+import { useApiMutation } from "@/hooks/use-api-mutation";
+import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { DevotionalDTO } from "@/types";
 
 /** Painel de hoje: resumo quando já foi feito, formulário quando não (ou ao editar). */
 export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
-  const [state, action] = useActionState(saveDevotionalAction, null);
   const [editing, setEditing] = useState(!today);
   const [done, setDone] = useState(!!today);
   // Campos controlados: o React 19 limpa campos não controlados após o envio, e um erro apagaria o texto
@@ -23,11 +23,9 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
   const [passage, setPassage] = useState(today?.passage ?? "");
   const [isPrivate, setIsPrivate] = useState(!!today?.private);
   // Depois de salvar, volta para o resumo
-  const [savedState, setSavedState] = useState(state);
-  if (state !== savedState) {
-    setSavedState(state);
-    if (state?.ok) setEditing(false);
-  }
+  const save = useApiMutation(() => api<DevotionalDTO>("PUT", "/api/devotionals/today", { done, passage, reflection, private: isPrivate }), {
+    onSuccess: () => setEditing(false),
+  });
 
   if (today && !editing) {
     return (
@@ -64,13 +62,19 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
             {today.reply && <p className={today.amen ? "mt-1.5" : ""}>{today.reply}</p>}
           </div>
         )}
-        <FormMessage state={state} />
+        <FormMessage success={save.isSuccess ? "Devocional registrado. Glória a Deus!" : null} />
       </div>
     );
   }
 
   return (
-    <form action={action} className="grid gap-5">
+    <form
+      className="grid gap-5"
+      onSubmit={(e) => {
+        e.preventDefault();
+        save.mutate();
+      }}
+    >
       {/* O check do dia é a chama: acende quando a pessoa marca que fez */}
       <button
         type="button"
@@ -95,7 +99,6 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
           <span className="block text-sm text-muted-foreground">{done ? "Agora conte o que Deus falou com você." : "Toque aqui depois de ler e orar."}</span>
         </span>
       </button>
-      {done && <input type="hidden" name="done" value="on" />}
 
       <div className="grid gap-2">
         <Label htmlFor="reflection" className="text-base">
@@ -103,7 +106,6 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
         </Label>
         <Textarea
           id="reflection"
-          name="reflection"
           required
           minLength={10}
           maxLength={5000}
@@ -118,20 +120,20 @@ export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
 
       <div className="grid gap-2">
         <Label htmlFor="passage">Passagem lida (opcional)</Label>
-        <Input id="passage" name="passage" placeholder="Ex.: João 15:1-11" maxLength={120} value={passage} onChange={(e) => setPassage(e.target.value)} />
+        <Input id="passage" placeholder="Ex.: João 15:1-11" maxLength={120} value={passage} onChange={(e) => setPassage(e.target.value)} />
       </div>
 
       <Label className="cursor-pointer items-start gap-3 rounded-lg bg-muted p-3 font-normal">
-        <Checkbox name="private" checked={isPrivate} onCheckedChange={setIsPrivate} className="mt-0.5" />
+        <Checkbox checked={isPrivate} onCheckedChange={setIsPrivate} className="mt-0.5" />
         <span>
           <span className="block font-medium">Guardar só para mim</span>
           <span className="block text-sm text-muted-foreground">Seu líder verá que você fez o devocional, mas não o texto.</span>
         </span>
       </Label>
 
-      <FormMessage state={state} />
+      <FormMessage error={save.error} />
       <div className="flex gap-2">
-        <SubmitButton disabled={!done} size="lg" className="flex-1" pendingText="Salvando…">
+        <SubmitButton disabled={!done} pending={save.isPending} size="lg" className="flex-1" pendingText="Salvando…">
           {today ? "Salvar alterações" : "Registrar devocional"}
         </SubmitButton>
         {today && (

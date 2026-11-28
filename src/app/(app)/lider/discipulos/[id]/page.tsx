@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { DevotionalItem, Timeline } from "@/components/devotional-item";
-import { LeaderReply } from "@/components/leader/leader-reply";
-import { PrayerItem } from "@/components/prayer-item";
-import { StreakCard } from "@/components/streak-card";
-import { buttonVariants } from "@/components/ui/button";
+import { buttonVariants } from "@/components/atoms/ui/button";
+import { Section } from "@/components/molecules/section-header";
+import { Diary } from "@/components/organisms/diary";
+import { PrayerList } from "@/components/organisms/prayer-list";
+import { StreakCard } from "@/components/organisms/streak-card";
 import { requireUser } from "@/lib/session";
 import { getDiscipleDetail } from "@/lib/services/group";
 
@@ -17,7 +17,7 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
   const { id } = await params;
   const d = await getDiscipleDetail(user.id, id);
   if (!d) notFound();
-  const openPrayers = d.prayers.filter((p) => !p.answered);
+  const open = d.prayers.filter((p) => !p.answered).length;
 
   return (
     <>
@@ -33,37 +33,13 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
 
       <StreakCard streak={d.streak} week={d.week} viewer="leader" />
 
-      <section className="grid gap-4" aria-labelledby="pedidos">
-        <h2 id="pedidos" className="text-xl font-bold tracking-tight">
-          Pedidos de oração {openPrayers.length > 0 && <span className="text-muted-foreground">({openPrayers.length} em aberto)</span>}
-        </h2>
-        {d.prayers.length === 0 ? (
-          <p className="text-muted-foreground">Nenhum pedido ainda.</p>
-        ) : (
-          <ul className="grid gap-3">
-            {d.prayers.map((p) => (
-              <PrayerItem key={p.id} prayer={p} leaderView />
-            ))}
-          </ul>
-        )}
-      </section>
+      <Section id="pedidos" title={open > 0 ? `Pedidos de oração (${open} em aberto)` : "Pedidos de oração"}>
+        <PrayerList prayers={d.prayers} leaderView empty="Nenhum pedido ainda." />
+      </Section>
 
-      <section className="grid gap-5" aria-labelledby="diario">
-        <h2 id="diario" className="text-xl font-bold tracking-tight">
-          O que Deus tem falado
-        </h2>
-        {d.history.length === 0 ? (
-          <p className="text-muted-foreground">Nenhum devocional registrado ainda.</p>
-        ) : (
-          <Timeline>
-            {d.history.map((dev) => (
-              <DevotionalItem key={dev.id} devotional={dev} viewer="leader">
-                {!dev.private && <LeaderReply devotional={dev} />}
-              </DevotionalItem>
-            ))}
-          </Timeline>
-        )}
-      </section>
+      <Section id="diario" title="O que Deus tem falado">
+        <Diary devotionals={d.history} viewer="leader" empty="Nenhum devocional registrado ainda." />
+      </Section>
     </>
   );
 }

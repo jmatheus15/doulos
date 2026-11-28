@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Check, ChevronRight, Flame, Search } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { Input } from "@/components/atoms/ui/input";
 import { sinceLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useLeaderFilter, type StatusFilter } from "@/store/leader-filter";

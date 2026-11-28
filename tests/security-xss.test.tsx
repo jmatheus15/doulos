@@ -1,7 +1,7 @@
 /** A03 XSS armazenado e open redirect. */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { DevotionalItem } from "@/components/devotional-item";
+import { DevotionalItem } from "@/components/molecules/devotional-item";
 import { safeCallback } from "@/lib/safe-redirect";
 import { saveTodayDevotional, getOverview } from "@/lib/services/devotionals";
 import { makeDisciple, makeLeader } from "./helpers";

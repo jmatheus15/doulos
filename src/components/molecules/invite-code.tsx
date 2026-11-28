@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Button } from "@/components/atoms/ui/button";
 
 export function InviteCode({ code }: { code: string }) {
   const [copied, setCopied] = useState(false);

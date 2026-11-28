@@ -1,0 +1,22 @@
+# Decisões de arquitetura (ADRs)
+
+Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.md` com o próximo número e adicione uma linha abaixo.
+
+| Nº | Decisão | Status |
+| --- | --- | --- |
+| 0001 | [Next.js fullstack com App Router](0001-next.js-fullstack-com-app-router.md) | Aceito |
+| 0002 | [MongoDB Atlas + Mongoose com conexão Singleton](0002-mongodb-atlas-mongoose-com-conexao-singleton.md) | Aceito |
+| 0003 | [Autenticação com NextAuth (Credentials + JWT) e "lembrar de mim"](0003-autenticacao-com-nextauth-credentials-jwt-e-lembrar-de-mim.md) | Aceito |
+| 0004 | [Camadas: service, handler e model](0004-camadas-service-handler-e-model.md) | Aceito |
+| 0005 | [API REST em Route Handlers do Next](0005-api-rest-em-route-handlers-do-next.md) | Aceito |
+| 0006 | [Escritas pela API com TanStack Query; leituras em Server Components](0006-escritas-pela-api-com-tanstack-query-leituras-em-server-comp.md) | Aceito |
+| 0007 | [Atomic Design com shadcn/ui como átomos](0007-atomic-design-com-shadcn-ui-como-atomos.md) | Aceito |
+| 0008 | [Herança só na hierarquia de erros; composição no React](0008-heranca-so-na-hierarquia-de-erros-composicao-no-react.md) | Aceito |
+| 0009 | [Segurança em camadas](0009-seguranca-em-camadas.md) | Aceito |
+| 0010 | [Estratégia de testes](0010-estrategia-de-testes.md) | Aceito |
+| 0011 | [Fluxo de git: main, backend e frontend](0011-fluxo-de-git-main-backend-e-frontend.md) | Aceito |
+| 0012 | [Privacidade: reflexão privada e visibilidade dos pedidos](0012-privacidade-reflexao-privada-e-visibilidade-dos-pedidos.md) | Aceito |
+| 0013 | [Sistema visual: "o caderno da hora silenciosa"](0013-sistema-visual-o-caderno-da-hora-silenciosa.md) | Aceito |
+| 0014 | [Postman + Newman para testar a API](0014-postman-newman-para-testar-a-api.md) | Aceito |
+| 0015 | [Banco local em memória e dados de demonstração](0015-banco-local-em-memoria-e-dados-de-demonstracao.md) | Aceito |
+| 0016 | [Dia do devocional no fuso de Brasília e regra da sequência](0016-dia-do-devocional-no-fuso-de-brasilia-e-regra-da-sequencia.md) | Aceito |

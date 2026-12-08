@@ -15,12 +15,12 @@ import { cn } from "@/lib/utils";
 import type { DevotionalDTO } from "@/types";
 
 /** Painel de hoje: resumo quando já foi feito, formulário quando não (ou ao editar). */
-export function DevotionalForm({ today }: { today: DevotionalDTO | null }) {
+export function DevotionalForm({ today, suggestedPassage = "" }: { today: DevotionalDTO | null; suggestedPassage?: string }) {
   const [editing, setEditing] = useState(!today);
   const [done, setDone] = useState(!!today);
   // Campos controlados: o React 19 limpa campos não controlados após o envio, e um erro apagaria o texto
   const [reflection, setReflection] = useState(today?.reflection ?? "");
-  const [passage, setPassage] = useState(today?.passage ?? "");
+  const [passage, setPassage] = useState(today?.passage ?? suggestedPassage); // sugere a leitura do grupo
   const [isPrivate, setIsPrivate] = useState(!!today?.private);
   // Depois de salvar, volta para o resumo
   const save = useApiMutation(() => api<DevotionalDTO>("PUT", "/api/devotionals/today", { done, passage, reflection, private: isPrivate }), {

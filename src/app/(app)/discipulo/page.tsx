@@ -1,13 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DevotionalForm } from "@/components/organisms/devotional-form";
+import { GroupReading } from "@/components/molecules/group-reading";
 import { Section } from "@/components/molecules/section-header";
 import { Diary } from "@/components/organisms/diary";
 import { StreakCard } from "@/components/organisms/streak-card";
+import { YearCalendar } from "@/components/organisms/year-calendar";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
+import { getGroupReading } from "@/lib/services/reading";
 import { getAccount } from "@/lib/services/users";
 import { verseOfDay } from "@/lib/verses";
 
@@ -18,7 +21,11 @@ const RECENT = 7;
 export default async function DisciplePage({ searchParams }: PageProps<"/discipulo">) {
   const user = await requireUser("disciple");
   const full = (await searchParams).diario === "completo";
-  const [{ today, streak, week, history }, account] = await Promise.all([getOverview(user.id, full ? 60 : RECENT + 2), getAccount(user.id)]);
+  const [{ today, streak, week, history, year }, account, reading] = await Promise.all([
+    getOverview(user.id, full ? 60 : RECENT + 2),
+    getAccount(user.id),
+    getGroupReading(user.id),
+  ]);
   const key = dayKey();
   const verse = verseOfDay(key);
   const past = history.filter((d) => d.date !== key);
@@ -45,10 +52,15 @@ export default async function DisciplePage({ searchParams }: PageProps<"/discipu
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
           </blockquote>
         </div>
-        <DevotionalForm today={today} />
+        {reading && <GroupReading reading={reading} />}
+        <DevotionalForm today={today} suggestedPassage={reading?.passage} />
       </section>
 
       <StreakCard streak={streak} week={week} />
+
+      <Section id="ano" title="Meu ano">
+        <YearCalendar days={year} graceDays={streak.graceDays} />
+      </Section>
 
       <Section id="diario" title="Meu diário">
         <Diary devotionals={shown} empty="Os dias anteriores vão aparecer aqui, com o que Deus falou em cada um." />

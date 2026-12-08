@@ -11,7 +11,9 @@ const mono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 export const metadata: Metadata = {
   title: { default: "Doulos", template: "%s · Doulos" },
   description: "Acompanhamento de discipulado: devocional diário, sequência e pedidos de oração.",
-  icons: { icon: "/logo.svg" },
+  icons: { icon: "/logo.svg", apple: "/icons/icon-192.png" },
+  // iPhone: abre em tela cheia quando adicionado à tela de início (necessário para os lembretes, ADR 0019)
+  appleWebApp: { capable: true, title: "Doulos", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = { themeColor: "#3b2f8f" };

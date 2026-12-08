@@ -1,0 +1,30 @@
+# Portão de qualidade (ADR 0017): roda em toda branch e PR. Só se faz merge na main com este job verde.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificar:
+    name: Tipos, lint, testes e build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Gera os tipos de rota do Next (PageProps, LayoutProps) que o tsc precisa
+      - run: npx next typegen
+      - run: npx tsc --noEmit
+      - run: npx eslint
+      # Os testes sobem o próprio MongoDB em memória; nenhum segredo é necessário
+      - run: npm test
+      - run: npm run build

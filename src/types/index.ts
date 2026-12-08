@@ -89,3 +89,14 @@ export interface GroupReading {
   note: string;
   since: string; // YYYY-MM-DD em que o líder definiu
 }
+
+/** Resumo da semana do grupo para o líder (ADR 0025). "Semana" = os últimos 7 dias, terminando hoje. */
+export interface WeeklySummary {
+  disciples: number;
+  days: { date: string; done: number }[]; // quantos fizeram o devocional em cada dia
+  thisWeek: number; // devocionais nos últimos 7 dias
+  lastWeek: number; // devocionais nos 7 dias anteriores
+  ranking: { id: string; name: string; thisWeek: number; lastWeek: number }[]; // dias feitos (0 a 7)
+  missing: { id: string; name: string; lastDate: string | null; days: number | null }[]; // 3+ dias sem devocional
+  prayers: { opened: number; answered: number };
+}

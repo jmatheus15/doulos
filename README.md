@@ -24,6 +24,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Lembrete diário às 20h por notificação e, se quiser, por e-mail |
 | Líder | Código de convite do grupo (o discípulo usa no cadastro) |
 | Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
+| Líder | Resumo da semana: devocionais por dia, comparação com a semana anterior, dias feitos por discípulo e pedidos (ADR 0025) |
+| Líder | "Precisam de atenção": quem está há 3 dias ou mais sem devocional, com mensagem pronta no WhatsApp |
+| Líder | No computador, painel em duas colunas |
 | Líder | Responde reflexões e diz "Amém" |
 | Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
 | Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, calendário do ano, reflexões e pedidos de oração |
@@ -69,6 +72,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019): `POST/DELETE /api/push/subscriptions` (discípulo) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
+- Resumo da semana (ADR 0025): `GET /api/leader/summary` (líder).
 - Engajamento (ADR 0021): `GET /api/reading` (leitura do grupo), `PUT/DELETE /api/leader/reading`, `POST /api/leader/disciples/:id/notes` e `DELETE /api/leader/disciples/:id/notes/:noteId` (as anotações vêm em `GET /api/leader/disciples/:id`).
 - CI (ADR 0017): toda branch roda tipos, lint, testes e build no GitHub Actions; merge na `main` só com o CI verde.
 
@@ -92,6 +96,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
+| `tests/summary.test.ts` | Resumo da semana: contas por dia, comparação, quem sumiu, pedidos e só o próprio grupo |
 | `tests/engagement.test.ts` | Leitura do grupo e anotações do líder, com 401/403/404 (IDOR)/422 e limpeza ao sair do grupo |
 | `tests/engagement-ui.test.tsx` | Folga e marcos no cartão de constância, calendário do ano e leitura do grupo escapando XSS |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |

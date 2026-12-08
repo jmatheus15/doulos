@@ -20,3 +20,5 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0014 | [Postman + Newman para testar a API](0014-postman-newman-para-testar-a-api.md) | Aceito |
 | 0015 | [Banco local em memória e dados de demonstração](0015-banco-local-em-memoria-e-dados-de-demonstracao.md) | Aceito |
 | 0016 | [Dia do devocional no fuso de Brasília e regra da sequência](0016-dia-do-devocional-no-fuso-de-brasilia-e-regra-da-sequencia.md) | Aceito |
+| 0017 | [CI no GitHub Actions como portão da main](0017-ci-no-github-actions-como-portao-da-main.md) | Aceito |
+| 0018 | [Minha conta, gestão do grupo e sessão conferida no banco](0018-minha-conta-gestao-do-grupo-e-sessao-conferida-no-banco.md) | Aceito |

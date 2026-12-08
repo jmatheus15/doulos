@@ -8,6 +8,12 @@ export interface SessionUser {
 }
 
 
+/** Dados da página "Minha conta". */
+export interface AccountDTO extends SessionUser {
+  inviteCode: string | null; // líder
+  leaderName: string | null; // discípulo: nome do líder do grupo (null = sem grupo)
+}
+
 export interface DevotionalDTO {
   id: string;
   date: string; // YYYY-MM-DD no fuso de Brasília

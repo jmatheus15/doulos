@@ -1,10 +1,13 @@
 import bcrypt from "bcryptjs";
 import { randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/db";
-import { ConflictError, ValidationError } from "@/lib/errors";
-import { loginSchema, parse, registerSchema } from "@/lib/validation";
+import { isValidObjectId } from "mongoose";
+import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
+import { Devotional } from "@/models/Devotional";
+import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
-import type { SessionUser } from "@/types";
+import type { AccountDTO, SessionUser } from "@/types";
 
 export const BCRYPT_ROUNDS = 12;
 export const MAX_FAILED_LOGINS = 5;
@@ -13,7 +16,7 @@ export const LOCK_MINUTES = 15;
 // Hash falso: compara mesmo quando o e-mail não existe, para o tempo de resposta não revelar quem tem conta.
 const DUMMY_HASH = "$2b$12$678LkEB/0Mkm5YoJ3mV4y.ibB2tOmZVu5G33ZNYDLyHmtIw/M4cfW";
 
-function newInviteCode() {
+export function newInviteCode() {
   return randomBytes(6).toString("base64url").replace(/[-_]/g, "X").slice(0, 8).toUpperCase();
 }
 
@@ -76,4 +79,74 @@ export async function verifyCredentials(input: unknown): Promise<SessionUser | n
     await User.updateOne({ _id: user._id }, { failedLogins: 0, $unset: { lockUntil: 1 } });
   }
   return { id: String(user._id), name: user.name, email: user.email, role: user.role };
+}
+
+// ---------- Minha conta (ADR 0018) ----------
+
+/** Usuário que ainda existe no banco, ou null (conta apagada: o JWT antigo deixa de valer). */
+export async function findSessionUser(id: unknown): Promise<SessionUser | null> {
+  if (!isValidObjectId(id)) return null;
+  await connectDB();
+  const u = await User.findById(id).select("name email role").lean();
+  return u ? { id: String(u._id), name: u.name, email: u.email, role: u.role } : null;
+}
+
+export async function getAccount(userId: string): Promise<AccountDTO> {
+  await connectDB();
+  const u = await User.findById(userId).select("name email role inviteCode leader").populate<{ leader: { name: string } | null }>("leader", "name").lean();
+  if (!u) throw new NotFoundError("Conta não encontrada");
+  return {
+    id: String(u._id),
+    name: u.name,
+    email: u.email,
+    role: u.role,
+    inviteCode: u.role === "leader" ? (u.inviteCode ?? null) : null,
+    leaderName: u.leader?.name ?? null,
+  };
+}
+
+export async function updateProfile(userId: string, input: unknown): Promise<AccountDTO> {
+  const { name } = parse(profileSchema, input);
+  await connectDB();
+  await User.updateOne({ _id: userId }, { $set: { name } });
+  return getAccount(userId);
+}
+
+/** Confere a senha atual; lança ValidationError se não bater. */
+async function checkPassword(userId: string, password: string) {
+  await connectDB();
+  const u = await User.findById(userId).select("+password");
+  if (!u) throw new NotFoundError("Conta não encontrada");
+  if (!(await bcrypt.compare(password, u.password))) throw new ValidationError("Senha atual incorreta");
+}
+
+export async function changePassword(userId: string, input: unknown): Promise<void> {
+  const { currentPassword, newPassword } = parse(passwordChangeSchema, input);
+  await checkPassword(userId, currentPassword);
+  await User.updateOne({ _id: userId }, { $set: { password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) } });
+}
+
+/**
+ * Apaga a conta e tudo o que é dela (LGPD). Se for líder, os discípulos ficam sem grupo
+ * (mantêm as contas e podem entrar em outro grupo com um código).
+ */
+export async function deleteAccount(userId: string, input: unknown): Promise<void> {
+  const { password } = parse(confirmPasswordSchema, input);
+  await checkPassword(userId, password);
+  await Promise.all([
+    Devotional.deleteMany({ user: userId }),
+    Prayer.deleteMany({ user: userId }),
+    User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),
+  ]);
+  await User.deleteOne({ _id: userId });
+}
+
+/** Discípulo entra (ou troca) de grupo pelo código de convite do líder. */
+export async function joinGroup(userId: string, input: unknown): Promise<AccountDTO> {
+  const { inviteCode } = parse(joinGroupSchema, input);
+  await connectDB();
+  const leader = await User.findOne({ inviteCode, role: "leader" }).select("_id");
+  if (!leader) throw new ValidationError("Código de convite inválido");
+  await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id } });
+  return getAccount(userId);
 }

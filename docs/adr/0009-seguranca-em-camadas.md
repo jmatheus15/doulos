@@ -10,7 +10,7 @@ O app guarda reflexões espirituais e pedidos pessoais. Os ataques testados segu
 ## Decisão
 
 - Páginas: `src/proxy.ts` barra antes de renderizar; Server Components chamam `requireUser(role)`.
-- API: `handler({ role })` responde 401/403 antes de chamar o service.
+- API: `handler({ role })` responde 401/403 antes de chamar o service. O usuário da sessão é conferido no banco a cada requisição (ADR 0018): conta apagada não entra mais.
 - Entrada validada com Zod (só tipos esperados, bloqueia `{ "$ne": null }`); ids validados com `isValidObjectId`.
 - Consultas sempre filtradas pelo dono; recurso de outro usuário responde 404.
 - Senhas com bcrypt (custo 12), bloqueio após 5 tentativas, mensagem igual para e-mail inexistente.

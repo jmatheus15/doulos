@@ -6,7 +6,7 @@ type Ctx<P> = { params: Promise<P> };
 type Args<P, U> = { req: Request; user: U; params: P; body: unknown };
 type Options = { role?: Role; status?: number };
 
-const WITH_BODY = new Set(["POST", "PUT", "PATCH"]);
+const WITH_BODY = new Set(["POST", "PUT", "PATCH", "DELETE"]); // DELETE pode levar a senha (apagar a conta)
 
 export function errorResponse(error: unknown) {
   if (error instanceof AppError) {
@@ -19,8 +19,10 @@ export function errorResponse(error: unknown) {
 
 async function readBody(req: Request) {
   if (!WITH_BODY.has(req.method)) return undefined;
-  // Só JSON: um formulário HTML de outro site não consegue enviar application/json com o cookie (ADR 0009)
-  if (!req.headers.get("content-type")?.includes("application/json")) throw new UnsupportedMediaTypeError();
+  const type = req.headers.get("content-type");
+  if (!type) return undefined; // sem corpo (ex.: POST /api/leader/invite-code)
+  // Só JSON: um formulário HTML de outro site sempre manda outro Content-Type e recebe 415 (ADR 0009)
+  if (!type.includes("application/json")) throw new UnsupportedMediaTypeError();
   try {
     return await req.json();
   } catch {

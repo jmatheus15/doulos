@@ -19,7 +19,7 @@ const navByRole: Record<"disciple" | "leader", NavLink[]> = {
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   return (
-    <AppShell homeHref={homeFor(user.role)} links={navByRole[user.role]}>
+    <AppShell homeHref={homeFor(user.role)} links={navByRole[user.role]} wide={user.role === "leader"}>
       {children}
     </AppShell>
   );

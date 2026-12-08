@@ -1,19 +1,26 @@
 import type { Metadata } from "next";
 import { DiscipleList } from "@/components/organisms/disciple-list";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
+import { AttentionList } from "@/components/organisms/attention-list";
 import { ReadingForm } from "@/components/organisms/reading-form";
+import { WeekSummary } from "@/components/organisms/week-summary";
 import { Section } from "@/components/molecules/section-header";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";
 import { getGroupReading } from "@/lib/services/reading";
+import { getWeeklySummary } from "@/lib/services/summary";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Meu grupo" };
 
 export default async function LeaderPage() {
   const user = await requireUser("leader");
-  const [{ inviteCode, disciples }, reading] = await Promise.all([getLeaderDashboard(user.id), getGroupReading(user.id)]);
+  const [{ inviteCode, disciples }, reading, summary] = await Promise.all([
+    getLeaderDashboard(user.id),
+    getGroupReading(user.id),
+    getWeeklySummary(user.id),
+  ]);
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
 
@@ -37,21 +44,41 @@ export default async function LeaderPage() {
         )}
       </section>
 
-      <DiscipleList disciples={disciples} />
-
-      <Section id="leitura" title="Leitura do grupo" description="Todos veem esta passagem na tela de hoje e ela já vem sugerida no devocional.">
-        <ReadingForm reading={reading} />
-      </Section>
-
-      <section className="grid gap-3 rounded-xl bg-secondary p-5" aria-labelledby="convite">
-        <div>
-          <h2 id="convite" className="font-bold">
-            Convide discípulos
-          </h2>
-          <p className="text-sm text-muted-foreground">Quem se cadastrar com este código entra no seu grupo.</p>
+      {/* Computador: duas colunas (o dia e as pessoas | a semana e o grupo). Celular: uma coluna, nesta ordem. */}
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
+        <div className="grid gap-10">
+          {total > 0 && (
+            <Section id="atencao" title="Precisam de atenção" description="Há 3 dias ou mais sem devocional.">
+              <AttentionList missing={summary.missing} />
+            </Section>
+          )}
+          <Section id="discipulos" title="Discípulos">
+            <DiscipleList disciples={disciples} />
+          </Section>
         </div>
-        <InviteCodeManager code={inviteCode} />
-      </section>
+
+        <div className="grid gap-10">
+          {total > 0 && (
+            <Section id="semana" title="Resumo da semana">
+              <WeekSummary summary={summary} />
+            </Section>
+          )}
+
+          <Section id="leitura" title="Leitura do grupo" description="Todos veem esta passagem na tela de hoje e ela já vem sugerida no devocional.">
+            <ReadingForm reading={reading} />
+          </Section>
+
+          <section className="grid gap-3 rounded-xl bg-secondary p-5" aria-labelledby="convite">
+            <div>
+              <h2 id="convite" className="font-bold">
+                Convide discípulos
+              </h2>
+              <p className="text-sm text-muted-foreground">Quem se cadastrar com este código entra no seu grupo.</p>
+            </div>
+            <InviteCodeManager code={inviteCode} />
+          </section>
+        </div>
+      </div>
     </>
   );
 }

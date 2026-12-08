@@ -1,12 +1,10 @@
 import { Award, Flame, Pause } from "lucide-react";
-import { MILESTONES, addDays, dayKey, nextMilestone } from "@/lib/dates";
+import { MILESTONES, addDays, dayKey, nextMilestone, weekdayShort as weekday } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { DayStatus, StreakInfo } from "@/types";
 
 const plural = (n: number) => (n === 1 ? "dia" : "dias");
 
-const weekday = (key: string) =>
-  new Date(`${key}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "narrow", timeZone: "UTC" }).toUpperCase();
 
 function message({ current, doneToday, graceDays }: StreakInfo, viewer: "self" | "leader") {
   const milestone = doneToday && MILESTONES.includes(current);

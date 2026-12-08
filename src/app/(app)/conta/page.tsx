@@ -16,7 +16,8 @@ export default async function AccountPage() {
   const account = await getAccount(user.id);
 
   return (
-    <>
+    // Formulários numa coluna de leitura, mesmo na área larga do líder
+    <div className="mx-auto grid w-full max-w-2xl gap-10">
       <SectionHeader level={1} title="Minha conta" />
 
       <Section id="perfil" title="Perfil">
@@ -54,6 +55,6 @@ export default async function AccountPage() {
         <SectionHeader id="excluir" title="Apagar conta" />
         <DeleteAccountForm role={account.role} />
       </section>
-    </>
+    </div>
   );
 }

@@ -19,14 +19,17 @@ export default async function LeaderPrayerPage() {
         title="Pedidos de oração"
         description="Todos os pedidos do seu grupo. Os marcados “Só para você” não aparecem no mural dos discípulos."
       />
-      <Section id="abertos" title={`Orando (${open.length})`}>
-        <PrayerList prayers={open} leaderView empty="Nenhum pedido em aberto." />
-      </Section>
-      {answered.length > 0 && (
-        <Section id="respondidos" title={`Deus respondeu (${answered.length})`}>
-          <PrayerList prayers={answered} leaderView empty={null} />
+      {/* Computador: em aberto | respondidos, lado a lado */}
+      <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
+        <Section id="abertos" title={`Orando (${open.length})`}>
+          <PrayerList prayers={open} leaderView empty="Nenhum pedido em aberto." />
         </Section>
-      )}
+        {answered.length > 0 && (
+          <Section id="respondidos" title={`Deus respondeu (${answered.length})`}>
+            <PrayerList prayers={answered} leaderView empty={null} />
+          </Section>
+        )}
+      </div>
     </>
   );
 }

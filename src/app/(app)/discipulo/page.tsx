@@ -8,6 +8,7 @@ import { buttonVariants } from "@/components/atoms/ui/button";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
+import { getAccount } from "@/lib/services/users";
 import { verseOfDay } from "@/lib/verses";
 
 export const metadata: Metadata = { title: "Hoje" };
@@ -17,7 +18,7 @@ const RECENT = 7;
 export default async function DisciplePage({ searchParams }: PageProps<"/discipulo">) {
   const user = await requireUser("disciple");
   const full = (await searchParams).diario === "completo";
-  const { today, streak, week, history } = await getOverview(user.id, full ? 60 : RECENT + 2);
+  const [{ today, streak, week, history }, account] = await Promise.all([getOverview(user.id, full ? 60 : RECENT + 2), getAccount(user.id)]);
   const key = dayKey();
   const verse = verseOfDay(key);
   const past = history.filter((d) => d.date !== key);
@@ -25,6 +26,15 @@ export default async function DisciplePage({ searchParams }: PageProps<"/discipu
 
   return (
     <>
+      {!account.leaderName && (
+        // Sem grupo (removido ou líder apagou a conta): o devocional continua, mas ninguém acompanha
+        <p role="status" className="rounded-xl bg-flame-soft p-4 text-sm">
+          Você não está em um grupo, então nenhum líder acompanha seus devocionais.{" "}
+          <Link href="/conta" className="font-semibold text-primary underline underline-offset-4">
+            Entrar em um grupo
+          </Link>
+        </p>
+      )}
       <section className="grid gap-6">
         <div>
           <p className="text-sm text-muted-foreground">

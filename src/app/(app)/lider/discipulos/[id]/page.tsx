@@ -5,6 +5,7 @@ import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section } from "@/components/molecules/section-header";
 import { Diary } from "@/components/organisms/diary";
+import { RemoveDiscipleButton } from "@/components/organisms/group-actions";
 import { PrayerList } from "@/components/organisms/prayer-list";
 import { StreakCard } from "@/components/organisms/streak-card";
 import { requireUser } from "@/lib/session";
@@ -40,6 +41,8 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
       <Section id="diario" title="O que Deus tem falado">
         <Diary devotionals={d.history} viewer="leader" empty="Nenhum devocional registrado ainda." />
       </Section>
+
+      <RemoveDiscipleButton id={id} name={d.name} />
     </>
   );
 }

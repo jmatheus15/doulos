@@ -47,6 +47,11 @@ describe("proxy (camada antes da renderização)", () => {
     expect(location(res)).toContain("/login");
   });
 
+  it("minha conta também exige login", async () => {
+    expect(location(await request("/conta"))).toContain("/login");
+    expect(location(await request("/conta", { id: "1", role: "disciple" }))).toBeNull();
+  });
+
   it("discípulo não entra na área do líder", async () => {
     expect(location(await request("/lider", { id: "1", role: "disciple" }))).toBe("http://localhost/discipulo");
   });

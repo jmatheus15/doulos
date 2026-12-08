@@ -57,6 +57,8 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Autenticação pelo cookie de sessão do NextAuth: `GET /api/auth/csrf` e depois `POST /api/auth/callback/credentials` (formulário com `csrfToken`, `email`, `password`).
 - Corpo sempre em JSON (`Content-Type: application/json`; outro tipo responde 415).
 - Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
+- Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
+- CI (ADR 0017): toda branch roda tipos, lint, testes e build no GitHub Actions; merge na `main` só com o CI verde.
 
 ### Postman
 
@@ -78,6 +80,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak, fuso de Brasília, semana, versículo do dia |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
+| `tests/account.test.ts` | Minha conta (nome, senha, excluir) e gestão do grupo, com IDOR, mass assignment e NoSQL |
 | `tests/api.test.ts` | Rotas da API: status, formato de erro, 401/403/404/409/415/422, IDOR e mass assignment |
 | `tests/devotionals.test.ts` | Registrar/editar devocional, campos obrigatórios |
 | `tests/prayers.test.ts` | CRUD de pedidos de oração |

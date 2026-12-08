@@ -5,6 +5,7 @@ import { encode, type JWT } from "next-auth/jwt";
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { SessionUser } from "@/types";
+import { makeDisciple, makeLeader } from "./helpers";
 
 const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 
@@ -20,6 +21,7 @@ vi.mock("next/navigation", () => ({
 
 const { proxy } = await import("@/proxy");
 const { requireUser } = await import("@/lib/session");
+const { User } = await import("@/models/User");
 
 async function request(path: string, token?: JWT, secret = "test-secret") {
   const headers = new Headers();
@@ -64,8 +66,25 @@ describe("requireUser (camada do servidor nas páginas)", () => {
   });
 
   it("papel errado é redirecionado para a própria área", async () => {
-    session.user = { id: "1", name: "A", email: "a@a.com", role: "disciple" };
+    const { inviteCode } = await makeLeader();
+    const d = await makeDisciple(inviteCode);
+    session.user = { id: d.id, name: "A", email: d.email, role: "disciple" };
     await expect(requireUser("leader")).rejects.toThrow("REDIRECT:/discipulo");
   });
+  it("conta apagada: o JWT ainda válido no cookie não abre mais nada", async () => {
+    const { inviteCode } = await makeLeader();
+    const d = await makeDisciple(inviteCode);
+    session.user = { id: d.id, name: "A", email: d.email, role: "disciple" };
+    await User.deleteOne({ _id: d.id });
+    await expect(requireUser()).rejects.toThrow("REDIRECT:/login");
+  });
+
+  it("papel vem do banco, não do token", async () => {
+    const { inviteCode } = await makeLeader();
+    const d = await makeDisciple(inviteCode);
+    session.user = { id: d.id, name: "A", email: d.email, role: "leader" }; // token adulterado/antigo dizendo "líder"
+    await expect(requireUser("leader")).rejects.toThrow("REDIRECT:/discipulo");
+  });
+
   // Server Actions saíram (ADR 0006): os mesmos ataques na API estão em tests/api.test.ts
 });

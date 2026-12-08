@@ -1,3 +1,9 @@
 import { route } from "@/lib/api/handler";
+import { deleteAccount, getAccount, updateProfile } from "@/lib/services/users";
 
-export const GET = route(async ({ user }) => user);
+/** Minha conta: dados, nome e exclusão (com a senha). */
+export const GET = route(({ user }) => getAccount(user.id));
+
+export const PATCH = route(({ user, body }) => updateProfile(user.id, body));
+
+export const DELETE = route(({ user, body }) => deleteAccount(user.id, body));

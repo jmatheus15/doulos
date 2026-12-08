@@ -1,13 +1,18 @@
 import { getServerSession } from "next-auth";
 import { redirect } from "next/navigation";
 import { authOptions } from "@/lib/auth";
+import { findSessionUser } from "@/lib/services/users";
 import type { Role, SessionUser } from "@/types";
 
 export const homeFor = (role: Role) => (role === "leader" ? "/lider" : "/discipulo");
 
+/**
+ * Usuário da sessão conferido no banco: conta apagada, nome ou papel alterados valem na hora,
+ * mesmo com um JWT antigo ainda válido no cookie (ADR 0018).
+ */
 export async function getCurrentUser(): Promise<SessionUser | null> {
   const session = await getServerSession(authOptions);
-  return session?.user?.id ? session.user : null;
+  return findSessionUser(session?.user?.id);
 }
 
 /** Camada de backend: toda page/action privada chama isso, independente do proxy. */

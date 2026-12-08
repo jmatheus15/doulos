@@ -12,23 +12,44 @@ const email = z
   .max(120, "E-mail muito longo")
   .pipe(z.email({ error: "E-mail inválido" }));
 
+const name = z.string({ error: "Informe o nome" }).trim().min(2, "Nome muito curto").max(60, "Nome muito longo");
+
+// Regras de senha nova num lugar só (cadastro e troca de senha)
+const newPassword = z
+  .string({ error: "Informe a senha" })
+  .min(8, "A senha precisa de pelo menos 8 caracteres")
+  .max(72, "Senha muito longa")
+  .regex(/[A-Za-z]/, "A senha precisa de letras")
+  .regex(/\d/, "A senha precisa de números");
+
+const inviteCode = z.string({ error: "Informe o código de convite" }).trim().toUpperCase().max(12, "Código de convite inválido");
+
 export const registerSchema = z
   .object({
-    name: z.string({ error: "Informe o nome" }).trim().min(2, "Nome muito curto").max(60, "Nome muito longo"),
+    name,
     email,
-    password: z
-      .string({ error: "Informe a senha" })
-      .min(8, "A senha precisa de pelo menos 8 caracteres")
-      .max(72, "Senha muito longa")
-      .regex(/[A-Za-z]/, "A senha precisa de letras")
-      .regex(/\d/, "A senha precisa de números"),
+    password: newPassword,
     role: z.enum(["leader", "disciple"], { error: "Perfil inválido" }),
-    inviteCode: z.string().trim().toUpperCase().max(12).optional(),
+    inviteCode: inviteCode.optional(),
   })
   .refine((d) => d.role === "leader" || !!d.inviteCode, {
     message: "Informe o código de convite do seu líder",
     path: ["inviteCode"],
   });
+
+export const profileSchema = z.object({ name });
+
+export const passwordChangeSchema = z.object({
+  currentPassword: z.string({ error: "Informe a senha atual" }).min(1, "Informe a senha atual").max(200),
+  newPassword,
+});
+
+/** Ações destrutivas pedem a senha de novo: uma sessão esquecida aberta não basta para apagar a conta. */
+export const confirmPasswordSchema = z.object({
+  password: z.string({ error: "Confirme com a sua senha" }).min(1, "Confirme com a sua senha").max(200),
+});
+
+export const joinGroupSchema = z.object({ inviteCode: inviteCode.min(1, "Informe o código de convite") });
 
 export const loginSchema = z.object({
   email,

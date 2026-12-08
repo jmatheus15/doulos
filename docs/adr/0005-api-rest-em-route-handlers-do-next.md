@@ -14,7 +14,7 @@ API REST em `src/app/api/**/route.ts`, rotas em inglês e no plural:
 | Método e rota | Quem | O que faz |
 | --- | --- | --- |
 | `POST /api/users` | público | Cadastro (líder ou discípulo com código de convite) |
-| `GET /api/me` | logado | Usuário da sessão |
+| `GET /api/me` | logado | Usuário da sessão (detalhes e as rotas de conta e grupo no ADR 0018) |
 | `GET /api/devotionals` | discípulo | Hoje, sequência, semana e diário |
 | `PUT /api/devotionals/today` | discípulo | Cria ou atualiza o devocional de hoje |
 | `PUT /api/devotionals/:id/reply` | líder | Responde uma reflexão |

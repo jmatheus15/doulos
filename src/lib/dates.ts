@@ -78,6 +78,10 @@ export function yearDays(keys: string[], today = dayKey()): DayStatus[] {
   return lastDays(keys, 52 * 7 + weekday + 1, today);
 }
 
+/** Dia da semana abreviado: "Seg", "Qua", "Qui"… A inicial sozinha repetia ("Q Q", "S S"). */
+export const weekdayShort = (key: string) =>
+  upperFirst(new Date(`${key}T12:00:00Z`).toLocaleDateString("pt-BR", { weekday: "short", timeZone: "UTC" }).replace(".", ""));
+
 /** "sáb., 28 de nov." → "Sáb., 28 de nov." (só a primeira letra; CSS capitalize deixava "De"). */
 export function formatDay(key: string) {
   return upperFirst(

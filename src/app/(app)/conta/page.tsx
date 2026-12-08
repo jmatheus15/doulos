@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Section, SectionHeader } from "@/components/molecules/section-header";
 import { DeleteAccountForm, JoinGroupForm, PasswordForm, ProfileForm } from "@/components/organisms/account-forms";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
+import { EmailReminderToggle } from "@/components/organisms/email-reminder-toggle";
+import { InstallApp } from "@/components/organisms/install-app";
 import { ReminderToggle } from "@/components/organisms/reminder-toggle";
 import { requireUser } from "@/lib/session";
 import { getAccount } from "@/lib/services/users";
@@ -32,12 +34,17 @@ export default async function AccountPage() {
         <>
           <Section id="lembrete" title="Lembrete diário">
             <ReminderToggle />
+            <EmailReminderToggle enabled={account.emailReminders} email={account.email} />
           </Section>
           <Section id="grupo" title="Meu grupo">
             <JoinGroupForm leaderName={account.leaderName} />
           </Section>
         </>
       )}
+
+      <Section id="app" title="Aplicativo" description="Instale o Doulos para abrir direto da tela inicial, como qualquer app.">
+        <InstallApp />
+      </Section>
 
       <section className="grid gap-4 rounded-xl border border-destructive/30 p-5" aria-labelledby="excluir">
         <SectionHeader id="excluir" title="Apagar conta" />

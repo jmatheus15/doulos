@@ -14,3 +14,15 @@ describe("chave VAPID para o navegador", () => {
     expect(base64UrlToBytes(key)).toHaveLength(65);
   });
 });
+
+describe("instalar o app (ADR 0023)", async () => {
+  const { installMode } = await import("@/lib/install-prompt");
+  it.each([
+    [{ standalone: true, ios: true, canPrompt: true }, "installed"],
+    [{ standalone: false, ios: false, canPrompt: true }, "prompt"],
+    [{ standalone: false, ios: true, canPrompt: false }, "ios"],
+    [{ standalone: false, ios: false, canPrompt: false }, "manual"],
+  ])("%o → %s", (input, expected) => {
+    expect(installMode(input)).toBe(expected);
+  });
+});

@@ -26,3 +26,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0020 | [Sequência com folga semanal, marcos e calendário do ano](0020-sequencia-com-folga-semanal-marcos-e-calendario-do-ano.md) | Aceito |
 | 0021 | [Leitura do grupo e anotações privadas do líder](0021-leitura-do-grupo-e-anotacoes-privadas-do-lider.md) | Aceito |
 | 0022 | [E-mail pelo Gmail: redefinir senha e lembrete por e-mail](0022-e-mail-pelo-gmail-redefinir-senha-e-lembrete-por-e-mail.md) | Aceito |
+| 0023 | [Instalar o app pelo site (PWA) em vez das lojas](0023-instalar-o-app-pelo-site-pwa-em-vez-das-lojas.md) | Aceito |

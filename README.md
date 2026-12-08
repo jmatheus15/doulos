@@ -87,6 +87,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/engagement.test.ts` | Leitura do grupo e anotações do líder, com 401/403/404 (IDOR)/422 e limpeza ao sair do grupo |
+| `tests/engagement-ui.test.tsx` | Folga e marcos no cartão de constância, calendário do ano e leitura do grupo escapando XSS |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
 | `tests/account.test.ts` | Minha conta (nome, senha, excluir) e gestão do grupo, com IDOR, mass assignment e NoSQL |
 | `tests/reminders.test.ts` | Lembretes: inscrições, quem recebe, inscrições vencidas, SSRF e o segredo do cron |

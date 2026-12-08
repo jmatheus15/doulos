@@ -1,16 +1,19 @@
 import type { Metadata } from "next";
 import { DiscipleList } from "@/components/organisms/disciple-list";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
+import { ReadingForm } from "@/components/organisms/reading-form";
+import { Section } from "@/components/molecules/section-header";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";
+import { getGroupReading } from "@/lib/services/reading";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Meu grupo" };
 
 export default async function LeaderPage() {
   const user = await requireUser("leader");
-  const { inviteCode, disciples } = await getLeaderDashboard(user.id);
+  const [{ inviteCode, disciples }, reading] = await Promise.all([getLeaderDashboard(user.id), getGroupReading(user.id)]);
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
 
@@ -35,6 +38,10 @@ export default async function LeaderPage() {
       </section>
 
       <DiscipleList disciples={disciples} />
+
+      <Section id="leitura" title="Leitura do grupo" description="Todos veem esta passagem na tela de hoje e ela já vem sugerida no devocional.">
+        <ReadingForm reading={reading} />
+      </Section>
 
       <section className="grid gap-3 rounded-xl bg-secondary p-5" aria-labelledby="convite">
         <div>

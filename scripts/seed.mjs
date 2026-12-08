@@ -48,7 +48,8 @@ const disciples = [
   // Ana: sequência atual de 12 dias e um bloco antigo (aparece no calendário do ano)
   ["Ana Clara", "ana@doulos.test", [...range(0, 11), ...range(20, 44)]],
   ["Bruno Lima", "bruno@doulos.test", [0, 1, 2, 3, 4]],
-  ["Carla Souza", "carla@doulos.test", [1, 2, 3]],
+  // Carla: perdeu ontem e ainda não fez hoje; ontem vira folga e a sequência segue viva
+  ["Carla Souza", "carla@doulos.test", [2, 3, 4]],
   ["Daniel Rocha", "daniel@doulos.test", [5, 6]],
   // Elisa: 32 dias com uma folga no dia 9 (ADR 0020), já passou do marco de 30
   ["Elisa Martins", "elisa@doulos.test", range(0, 32).filter((n) => n !== 9)],

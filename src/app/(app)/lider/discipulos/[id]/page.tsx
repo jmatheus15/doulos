@@ -6,8 +6,10 @@ import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section } from "@/components/molecules/section-header";
 import { Diary } from "@/components/organisms/diary";
 import { RemoveDiscipleButton } from "@/components/organisms/group-actions";
+import { LeaderNotes } from "@/components/organisms/leader-notes";
 import { PrayerList } from "@/components/organisms/prayer-list";
 import { StreakCard } from "@/components/organisms/streak-card";
+import { YearCalendar } from "@/components/organisms/year-calendar";
 import { requireUser } from "@/lib/session";
 import { getDiscipleDetail } from "@/lib/services/group";
 
@@ -33,6 +35,14 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
       </div>
 
       <StreakCard streak={d.streak} week={d.week} viewer="leader" />
+
+      <Section id="ano" title="O ano de devocionais">
+        <YearCalendar days={d.year} graceDays={d.streak.graceDays} />
+      </Section>
+
+      <Section id="anotacoes" title="Minhas anotações" description={`Só você vê. ${d.name.split(" ")[0]} não tem acesso.`}>
+        <LeaderNotes discipleId={id} notes={d.notes} />
+      </Section>
 
       <Section id="pedidos" title={open > 0 ? `Pedidos de oração (${open} em aberto)` : "Pedidos de oração"}>
         <PrayerList prayers={d.prayers} leaderView empty="Nenhum pedido ainda." />

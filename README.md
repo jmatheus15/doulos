@@ -103,6 +103,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/remember-me.test.ts` | "Lembrar de mim": token de 30 dias × 12 h e cookie de navegador |
 | `tests/reply-privacy.test.ts` | Reflexão privada e resposta/amém do líder |
 | `tests/prayer-visibility.test.ts` | Pedido só para o líder × grupo e mural |
+| `tests/push-client.test.ts` | Chave VAPID no navegador e qual opção de instalar o app mostrar em cada aparelho |
 | `tests/leader-filter.test.ts` | Store Zustand do filtro |
 | `tests/security*.test.ts` | Ataques (tabela abaixo) |
 

@@ -25,3 +25,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0019 | [Lembretes no navegador com Web Push](0019-lembretes-no-navegador-com-web-push.md) | Aceito |
 | 0020 | [Sequência com folga semanal, marcos e calendário do ano](0020-sequencia-com-folga-semanal-marcos-e-calendario-do-ano.md) | Aceito |
 | 0021 | [Leitura do grupo e anotações privadas do líder](0021-leitura-do-grupo-e-anotacoes-privadas-do-lider.md) | Aceito |
+| 0022 | [E-mail pelo Gmail: redefinir senha e lembrete por e-mail](0022-e-mail-pelo-gmail-redefinir-senha-e-lembrete-por-e-mail.md) | Aceito |

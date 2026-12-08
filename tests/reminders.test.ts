@@ -6,6 +6,9 @@ import { makeDisciple, makeLeader, validDevotional } from "./helpers";
 const push = vi.hoisted(() => ({ setVapidDetails: vi.fn(), sendNotification: vi.fn() }));
 vi.mock("web-push", () => push);
 
+const mail = vi.hoisted(() => ({ sendMail: vi.fn() }));
+vi.mock("nodemailer", () => ({ default: { createTransport: () => mail } }));
+
 const session = vi.hoisted(() => ({ user: null as SessionUser | null }));
 vi.mock("next-auth", async (orig) => ({
   ...(await orig<typeof import("next-auth")>()),
@@ -18,6 +21,8 @@ const { sendDailyReminders, subscribePush, unsubscribePush, REMINDER } = await i
 const { saveTodayDevotional } = await import("@/lib/services/devotionals");
 const { deleteAccount } = await import("@/lib/services/users");
 const { isPushEndpoint } = await import("@/lib/validation");
+const me = await import("@/app/api/me/route");
+const { User } = await import("@/models/User");
 const { PushSubscription } = await import("@/models/PushSubscription");
 
 const sub = (n: number, host = "fcm.googleapis.com") => ({
@@ -41,6 +46,9 @@ beforeEach(() => {
   process.env.VAPID_PRIVATE_KEY = "chave-privada-de-teste";
   process.env.VAPID_SUBJECT = "https://doulos-sigma.vercel.app";
   process.env.CRON_SECRET = "segredo-do-cron";
+  delete process.env.GMAIL_USER;
+  delete process.env.GMAIL_APP_PASSWORD;
+  mail.sendMail.mockReset().mockResolvedValue({});
 });
 
 describe("inscrições de push", () => {
@@ -134,10 +142,56 @@ describe("lembrete diário", () => {
     expect((await PushSubscription.find().lean()).map((s) => s.endpoint)).toEqual([sub(2).endpoint]);
   });
 
-  it("sem as chaves configuradas responde 503 em vez de quebrar", async () => {
+  it("sem nenhum canal configurado responde 503 em vez de quebrar", async () => {
     delete process.env.VAPID_PRIVATE_KEY;
     const r = await call(cron.GET, "GET", { headers: { authorization: "Bearer segredo-do-cron" } });
-    expect(r).toMatchObject({ status: 503, json: { error: { code: "push_not_configured" } } });
+    expect(r).toMatchObject({ status: 503, json: { error: { code: "reminders_not_configured" } } });
+  });
+});
+
+describe("lembrete por e-mail (ADR 0022)", () => {
+  beforeEach(() => {
+    process.env.GMAIL_USER = "doulos.app@gmail.com";
+    process.env.GMAIL_APP_PASSWORD = "senha-de-app-de-teste";
+    process.env.NEXTAUTH_URL = "https://doulos.example";
+  });
+
+  it("só vai para quem pediu e ainda não fez o devocional hoje", async () => {
+    const { inviteCode } = await makeLeader();
+    const ana = await makeDisciple(inviteCode, "Ana Clara"); // pediu, não fez → recebe
+    const bia = await makeDisciple(inviteCode); // pediu, já fez → não recebe
+    await makeDisciple(inviteCode); // não pediu → não recebe
+    await User.updateMany({ _id: { $in: [ana.id, bia.id] } }, { $set: { emailReminders: true } });
+    await saveTodayDevotional(bia.id, validDevotional);
+
+    expect(await sendDailyReminders()).toMatchObject({ emails: 1, emailsSent: 1, emailsFailed: 0 });
+    const sent = mail.sendMail.mock.calls[0][0];
+    expect(sent).toMatchObject({ to: ana.email, subject: REMINDER.title });
+    expect(sent.text).toContain("Olá, Ana!");
+    expect(sent.text).toContain("https://doulos.example/discipulo");
+    expect(sent.text).toContain("https://doulos.example/conta");
+  });
+
+  it("funciona só com o e-mail configurado (sem as chaves de push) e conta as falhas", async () => {
+    delete process.env.VAPID_PRIVATE_KEY;
+    const { inviteCode } = await makeLeader();
+    const ana = await makeDisciple(inviteCode);
+    await User.updateOne({ _id: ana.id }, { $set: { emailReminders: true } });
+    mail.sendMail.mockRejectedValueOnce(new Error("smtp"));
+    const r = await sendDailyReminders();
+    expect(r).toMatchObject({ emails: 1, emailsSent: 0, emailsFailed: 1 });
+    expect(r).not.toHaveProperty("subscriptions");
+  });
+
+  it("o discípulo liga e desliga pelo PATCH /api/me; valor que não é booleano é 422", async () => {
+    const { inviteCode } = await makeLeader();
+    const ana = await makeDisciple(inviteCode, "Ana Clara");
+    session.user = { id: ana.id, email: ana.email, name: "Ana", role: "disciple" };
+    const on = await call(me.PATCH, "PATCH", { body: { emailReminders: true } });
+    expect(on.json).toMatchObject({ emailReminders: true, name: "Ana Clara" });
+    expect((await call(me.PATCH, "PATCH", { body: { emailReminders: "sim" } })).status).toBe(422);
+    expect((await call(me.PATCH, "PATCH", { body: { emailReminders: false } })).json.emailReminders).toBe(false);
+    expect((await call(me.PATCH, "PATCH", { body: {} })).status).toBe(422);
   });
 });
 

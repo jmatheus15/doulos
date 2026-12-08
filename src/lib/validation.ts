@@ -37,7 +37,19 @@ export const registerSchema = z
     path: ["inviteCode"],
   });
 
-export const profileSchema = z.object({ name });
+export const profileSchema = z
+  .object({
+    name: name.optional(),
+    emailReminders: z.boolean({ error: "Informe emailReminders como true ou false" }).optional(),
+  })
+  .refine((d) => d.name !== undefined || d.emailReminders !== undefined, { message: "Nada para alterar" });
+
+export const forgotPasswordSchema = z.object({ email });
+
+export const resetPasswordSchema = z.object({
+  token: z.string({ error: "Link inválido ou expirado" }).regex(/^[A-Za-z0-9_-]{43}$/, "Link inválido ou expirado"),
+  password: newPassword,
+});
 
 export const passwordChangeSchema = z.object({
   currentPassword: z.string({ error: "Informe a senha atual" }).min(1, "Informe a senha atual").max(200),

@@ -10,6 +10,11 @@ const userSchema = new Schema(
     inviteCode: { type: String, unique: true, sparse: true },
     // Leitura do grupo, só no líder (ADR 0021)
     reading: { passage: String, note: String, since: String },
+    emailReminders: { type: Boolean, default: false }, // lembrete diário também por e-mail (ADR 0022)
+    // Redefinição de senha: só o hash do token fica no banco, com validade curta (ADR 0022)
+    resetTokenHash: { type: String, select: false },
+    resetTokenExpires: { type: Date, select: false },
+    resetRequestedAt: { type: Date },
     failedLogins: { type: Number, default: 0 },
     lockUntil: { type: Date },
   },

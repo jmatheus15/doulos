@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Section, SectionHeader } from "@/components/molecules/section-header";
 import { DeleteAccountForm, JoinGroupForm, PasswordForm, ProfileForm } from "@/components/organisms/account-forms";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
+import { ReminderToggle } from "@/components/organisms/reminder-toggle";
 import { requireUser } from "@/lib/session";
 import { getAccount } from "@/lib/services/users";
 
@@ -28,9 +29,14 @@ export default async function AccountPage() {
           <InviteCodeManager code={account.inviteCode ?? ""} />
         </Section>
       ) : (
-        <Section id="grupo" title="Meu grupo">
-          <JoinGroupForm leaderName={account.leaderName} />
-        </Section>
+        <>
+          <Section id="lembrete" title="Lembrete diário">
+            <ReminderToggle />
+          </Section>
+          <Section id="grupo" title="Meu grupo">
+            <JoinGroupForm leaderName={account.leaderName} />
+          </Section>
+        </>
       )}
 
       <section className="grid gap-4 rounded-xl border border-destructive/30 p-5" aria-labelledby="excluir">

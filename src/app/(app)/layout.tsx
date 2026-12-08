@@ -1,16 +1,18 @@
+import type { NavLink } from "@/lib/nav";
 import { AppShell } from "@/components/templates/app-shell";
 import { homeFor, requireUser } from "@/lib/session";
 
-const navByRole = {
+const navByRole: Record<"disciple" | "leader", NavLink[]> = {
   disciple: [
-    { href: "/discipulo", label: "Hoje" },
-    { href: "/discipulo/oracao", label: "Oração" },
-    { href: "/conta", label: "Conta" },
+    { href: "/discipulo", label: "Hoje", icon: "today" },
+    { href: "/discipulo/diario", label: "Diário", icon: "diary" },
+    { href: "/discipulo/oracao", label: "Oração", icon: "prayer" },
+    { href: "/conta", label: "Conta", icon: "account" },
   ],
   leader: [
-    { href: "/lider", label: "Grupo" },
-    { href: "/lider/oracao", label: "Oração" },
-    { href: "/conta", label: "Conta" },
+    { href: "/lider", label: "Grupo", icon: "group" },
+    { href: "/lider/oracao", label: "Oração", icon: "prayer" },
+    { href: "/conta", label: "Conta", icon: "account" },
   ],
 };
 

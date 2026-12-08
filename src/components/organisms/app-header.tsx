@@ -1,16 +1,18 @@
 import { Logo } from "@/components/atoms/logo";
 import { LogoutButton } from "@/components/atoms/logout-button";
 import { NavLinks } from "@/components/molecules/nav-links";
+import type { NavLink } from "@/lib/nav";
 
-export type NavLink = { href: string; label: string };
-
-/** Cabeçalho fixo da área logada: logo, navegação com a página atual marcada e sair. */
+/**
+ * Cabeçalho fixo da área logada. No computador: logo, navegação e sair.
+ * No celular: só o logo; a navegação vai para as abas do rodapé e "Sair" fica em Minha conta (ADR 0024).
+ */
 export function AppHeader({ homeHref, links }: { homeHref: string; links: NavLink[] }) {
   return (
-    <header className="sticky top-0 z-10 border-b bg-background/90 backdrop-blur">
+    <header className="sticky top-0 z-10 border-b bg-background/90 pt-[env(safe-area-inset-top,0px)] backdrop-blur">
       <div className="mx-auto flex h-14 w-full max-w-2xl items-center gap-2 px-4">
         <Logo href={homeHref} />
-        <nav className="ml-auto flex items-center gap-1" aria-label="Principal">
+        <nav className="ml-auto hidden items-center gap-1 md:flex" aria-label="Principal">
           <NavLinks links={links} />
           <LogoutButton />
         </nav>

@@ -14,7 +14,8 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Folga semanal: um dia perdido por semana não zera a sequência (ADR 0020) |
 | Discípulo | Marcos de 7, 30, 100 e 365 dias e calendário do ano com os dias feitos |
 | Discípulo | Leitura do grupo: a passagem que o líder definiu aparece na tela de hoje |
-| Discípulo | Versículo do dia e diário com as reflexões anteriores |
+| Discípulo | Versículo do dia e aba Diário com as reflexões anteriores e o calendário do ano |
+| Todos | No celular, navegação por abas no rodapé; no computador, no cabeçalho (ADR 0024) |
 | Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
 | Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam |
 | Discípulo | Vê a resposta e o "Amém" do líder em cada reflexão |
@@ -103,6 +104,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/remember-me.test.ts` | "Lembrar de mim": token de 30 dias × 12 h e cookie de navegador |
 | `tests/reply-privacy.test.ts` | Reflexão privada e resposta/amém do líder |
 | `tests/prayer-visibility.test.ts` | Pedido só para o líder × grupo e mural |
+| `tests/navigation.test.tsx` | Abas do celular: a aba certa marcada em cada rota |
 | `tests/push-client.test.ts` | Chave VAPID no navegador e qual opção de instalar o app mostrar em cada aparelho |
 | `tests/leader-filter.test.ts` | Store Zustand do filtro |
 | `tests/security*.test.ts` | Ataques (tabela abaixo) |

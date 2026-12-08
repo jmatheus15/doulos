@@ -136,6 +136,17 @@
   }
   html {
     @apply font-sans;
+    /* Sem o clarão cinza ao tocar e sem a fonte crescer sozinha no modo paisagem (ADR 0024) */
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* Controles respondem ao toque na hora e não selecionam o texto num toque longo */
+  button, a, [role="button"], [role="checkbox"] {
+    touch-action: manipulation;
+  }
+  button, [role="button"], [role="checkbox"] {
+    -webkit-user-select: none;
+    user-select: none;
   }
 }
 

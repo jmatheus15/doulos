@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { LogoutButton } from "@/components/atoms/logout-button";
 import { Section, SectionHeader } from "@/components/molecules/section-header";
 import { DeleteAccountForm, JoinGroupForm, PasswordForm, ProfileForm } from "@/components/organisms/account-forms";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
@@ -45,6 +46,9 @@ export default async function AccountPage() {
       <Section id="app" title="Aplicativo" description="Instale o Doulos para abrir direto da tela inicial, como qualquer app.">
         <InstallApp />
       </Section>
+
+      {/* No celular o cabeçalho não tem o botão de sair (ADR 0024) */}
+      <LogoutButton withLabel className="justify-self-start md:hidden" />
 
       <section className="grid gap-4 rounded-xl border border-destructive/30 p-5" aria-labelledby="excluir">
         <SectionHeader id="excluir" title="Apagar conta" />

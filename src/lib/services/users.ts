@@ -6,6 +6,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
 import { Prayer } from "@/models/Prayer";
+import { PushSubscription } from "@/models/PushSubscription";
 import { User } from "@/models/User";
 import type { AccountDTO, SessionUser } from "@/types";
 
@@ -136,6 +137,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
   await Promise.all([
     Devotional.deleteMany({ user: userId }),
     Prayer.deleteMany({ user: userId }),
+    PushSubscription.deleteMany({ user: userId }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),
   ]);
   await User.deleteOne({ _id: userId });

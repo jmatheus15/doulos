@@ -1,3 +1,4 @@
+import { timingSafeEqual } from "node:crypto";
 import { AppError, ForbiddenError, UnauthorizedError, UnsupportedMediaTypeError, ValidationError } from "@/lib/errors";
 import { getCurrentUser } from "@/lib/session";
 import type { Role, SessionUser } from "@/types";
@@ -55,6 +56,23 @@ export function publicRoute<P = Record<string, never>>(fn: (args: Args<P, null>)
     try {
       const body = await readBody(req);
       return respond(await fn({ req, user: null, params: await ctx.params, body }), status);
+    } catch (error) {
+      return errorResponse(error);
+    }
+  };
+}
+
+const sameSecret = (a: string, b: string) => a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+
+/** Rota chamada só pelo agendador da Vercel, que manda `Authorization: Bearer <CRON_SECRET>` (ADR 0019). */
+export function cronRoute(fn: () => Promise<unknown>) {
+  return async (req: Request) => {
+    try {
+      const secret = process.env.CRON_SECRET;
+      if (!secret || !sameSecret(req.headers.get("authorization") ?? "", `Bearer ${secret}`)) {
+        throw new UnauthorizedError("Acesso restrito ao agendador");
+      }
+      return respond(await fn(), 200);
     } catch (error) {
       return errorResponse(error);
     }

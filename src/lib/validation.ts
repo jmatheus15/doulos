@@ -80,6 +80,30 @@ export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como
 
 export const answeredSchema = z.object({ answered: z.boolean({ error: "Informe answered como true ou false" }) });
 
+// O servidor faz POST no endpoint de push: só serviços de push conhecidos, senão um endpoint
+// inventado viraria SSRF (o cron chamando endereços internos). ADR 0019.
+const PUSH_HOSTS = ["fcm.googleapis.com", "updates.push.services.mozilla.com", "web.push.apple.com"];
+const PUSH_HOST_SUFFIXES = [".notify.windows.com"];
+
+export function isPushEndpoint(url: string) {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === "https:" && (PUSH_HOSTS.includes(hostname) || PUSH_HOST_SUFFIXES.some((s) => hostname.endsWith(s)));
+  } catch {
+    return false;
+  }
+}
+
+const base64url = (max: number) => z.string().max(max).regex(/^[A-Za-z0-9_-]+=*$/, "Chave de notificação inválida");
+const endpoint = z.string({ error: "Inscrição de notificação inválida" }).max(1000).refine(isPushEndpoint, "Serviço de notificação não suportado");
+
+export const pushSubscriptionSchema = z.object({
+  endpoint,
+  keys: z.object({ p256dh: base64url(200), auth: base64url(100) }, { error: "Inscrição de notificação inválida" }),
+});
+
+export const pushUnsubscribeSchema = z.object({ endpoint: z.string({ error: "Informe o endpoint" }).max(1000) });
+
 export function firstError(error: z.ZodError) {
   return error.issues[0]?.message ?? "Dados inválidos";
 }

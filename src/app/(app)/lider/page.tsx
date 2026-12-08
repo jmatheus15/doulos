@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DiscipleList } from "@/components/organisms/disciple-list";
-import { InviteCode } from "@/components/molecules/invite-code";
+import { InviteCodeManager } from "@/components/organisms/group-actions";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";
@@ -43,7 +43,7 @@ export default async function LeaderPage() {
           </h2>
           <p className="text-sm text-muted-foreground">Quem se cadastrar com este código entra no seu grupo.</p>
         </div>
-        <InviteCode code={inviteCode} />
+        <InviteCodeManager code={inviteCode} />
       </section>
     </>
   );

@@ -5,10 +5,12 @@ const navByRole = {
   disciple: [
     { href: "/discipulo", label: "Hoje" },
     { href: "/discipulo/oracao", label: "Oração" },
+    { href: "/conta", label: "Conta" },
   ],
   leader: [
     { href: "/lider", label: "Grupo" },
     { href: "/lider/oracao", label: "Oração" },
+    { href: "/conta", label: "Conta" },
   ],
 };
 

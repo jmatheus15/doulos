@@ -28,6 +28,8 @@ Além disso, a sessão é um JWT de até 30 dias (ADR 0003): uma conta apagada o
 - **Sessão conferida no banco:** `getCurrentUser()` lê o id do JWT e busca o usuário (`findSessionUser`). Conta apagada → 401/login; nome e papel vêm do banco, não do token.
 - O handler da API aceita corpo JSON também no `DELETE` (a senha), e requisição **sem** `Content-Type` segue sem corpo (ex.: gerar código); corpo de outro tipo continua 415 (ADR 0009).
 
+**Telas:** página `/conta` (os dois papéis; protegida também no `proxy.ts`) com perfil, senha, grupo e "Apagar conta" com a senha e confirmação. O líder gera código novo pela conta ou pelo painel (o mesmo `InviteCodeManager`) e tira alguém do grupo na página do discípulo. O discípulo sem grupo vê um aviso na tela "Hoje" com o caminho para entrar em outro.
+
 ## Alternativas consideradas
 - Apagar os discípulos junto com o líder: destruiria dados de outras pessoas. Rejeitado.
 - "Desativar" conta em vez de apagar: a LGPD pede eliminação quando o titular solicita. Rejeitado.

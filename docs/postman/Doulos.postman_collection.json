@@ -348,6 +348,36 @@
               }
             }
           ]
+        },
+        {
+          "name": "Resumo sem login → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leader/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leader",
+                "summary"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 401\", () => pm.response.to.have.status(401));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -3055,6 +3085,37 @@
           ]
         },
         {
+          "name": "Resumo da semana",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leader/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leader",
+                "summary"
+              ]
+            },
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 200\", () => pm.response.to.have.status(200));",
+                  "const s = pm.response.json(); pm.test(\"7 dias terminando hoje\", () => pm.expect(s.days).to.have.length(7)); pm.test(\"ranking e quem sumiu\", () => { pm.expect(s.ranking).to.be.an(\"array\"); pm.expect(s.missing).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Pegar token CSRF (sair)",
           "request": {
             "method": "GET",
@@ -3330,6 +3391,36 @@
                 }
               }
             }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"status 403\", () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Discípulo pede o resumo → 403",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/leader/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "leader",
+                "summary"
+              ]
+            },
+            "description": ""
           },
           "event": [
             {

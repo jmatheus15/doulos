@@ -75,7 +75,7 @@ for (const [name, email, days] of disciples) {
   }
   if (name === "Ana Clara") {
     await db.collection("prayers").insertMany([
-      { user: id, text: "Pela saúde da minha avó", answered: true, visibility: "group", createdAt: new Date(Date.now() - 6 * 864e5), updatedAt: now },
+      { user: id, text: "Pela saúde da minha avó", answered: true, answeredAt: new Date(Date.now() - 864e5), visibility: "group", createdAt: new Date(Date.now() - 6 * 864e5), updatedAt: now },
       { user: id, text: "Sabedoria nas provas da faculdade", answered: false, visibility: "group", createdAt: new Date(Date.now() - 2 * 864e5), updatedAt: now },
       { user: id, text: "Pela conversão do meu pai", answered: false, visibility: "leader", createdAt: now, updatedAt: now },
     ]);

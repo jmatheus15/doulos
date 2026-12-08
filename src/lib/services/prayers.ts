@@ -64,7 +64,7 @@ export async function setPrayerAnswered(userId: string, id: unknown, input: unkn
   const { answered } = parse(answeredSchema, input);
   if (!isValidObjectId(id)) throw notFound();
   await connectDB();
-  const doc = await Prayer.findOneAndUpdate({ _id: id, user: userId }, { $set: { answered } }, { returnDocument: "after" }).lean<Lean>();
+  const doc = await Prayer.findOneAndUpdate({ _id: id, user: userId }, answered ? { $set: { answered, answeredAt: new Date() } } : { $set: { answered }, $unset: { answeredAt: 1 } }, { returnDocument: "after" }).lean<Lean>();
   if (!doc) throw notFound();
   return toDTO(doc);
 }

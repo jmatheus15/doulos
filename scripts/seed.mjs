@@ -27,6 +27,7 @@ const leader = (
   await db.collection("users").insertOne({
     name: "Pr. Marcos", email: "lider@doulos.test", password, role: "leader",
     inviteCode: "AMOR2026", failedLogins: 0, createdAt: now, updatedAt: now,
+    reading: { passage: "Evangelho de João", note: "Um capítulo por dia. No sábado conversamos sobre o que mais marcou.", since: day(2) },
   })
 ).insertedId;
 
@@ -42,12 +43,15 @@ const reflections = [
 const passages = ["João 15:1-11", "Hebreus 11", "Mateus 18:21-35", "Salmos 23", "João 13:1-17", "Filipenses 4:6-7", "1 Reis 19:11-13"];
 
 // [nome, e-mail, dias feitos (0 = hoje)]
+const range = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => from + i);
 const disciples = [
-  ["Ana Clara", "ana@doulos.test", [...Array(12).keys()]],
+  // Ana: sequência atual de 12 dias e um bloco antigo (aparece no calendário do ano)
+  ["Ana Clara", "ana@doulos.test", [...range(0, 11), ...range(20, 44)]],
   ["Bruno Lima", "bruno@doulos.test", [0, 1, 2, 3, 4]],
   ["Carla Souza", "carla@doulos.test", [1, 2, 3]],
   ["Daniel Rocha", "daniel@doulos.test", [5, 6]],
-  ["Elisa Martins", "elisa@doulos.test", [...Array(21).keys()]],
+  // Elisa: 32 dias com uma folga no dia 9 (ADR 0020), já passou do marco de 30
+  ["Elisa Martins", "elisa@doulos.test", range(0, 32).filter((n) => n !== 9)],
   ["Felipe Alves", "felipe@doulos.test", [1]],
 ];
 
@@ -74,6 +78,12 @@ for (const [name, email, days] of disciples) {
       { user: id, text: "Sabedoria nas provas da faculdade", answered: false, visibility: "group", createdAt: new Date(Date.now() - 2 * 864e5), updatedAt: now },
       { user: id, text: "Pela conversão do meu pai", answered: false, visibility: "leader", createdAt: now, updatedAt: now },
     ]);
+  }
+  if (name === "Ana Clara") {
+    await db.collection("notes").insertOne({
+      leader, disciple: id, text: "Encontro no café: está ansiosa com as provas. Combinamos ler Filipenses 4 juntas.",
+      createdAt: new Date(Date.now() - 3 * 864e5), updatedAt: now,
+    });
   }
   if (name === "Bruno Lima") {
     await db.collection("prayers").insertOne({ user: id, text: "Por uma vaga de estágio", answered: false, visibility: "group", createdAt: new Date(Date.now() - 864e5), updatedAt: now });

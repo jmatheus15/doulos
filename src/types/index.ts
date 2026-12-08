@@ -29,6 +29,7 @@ export interface StreakInfo {
   longest: number;
   total: number;
   doneToday: boolean;
+  graceDays: string[]; // folgas usadas na sequência atual (ADR 0020)
 }
 
 export interface DayStatus {
@@ -64,10 +65,26 @@ export interface DiscipleOverview {
   streak: StreakInfo;
   week: DayStatus[];
   history: DevotionalDTO[];
+  year: DayStatus[]; // calendário do ano (53 semanas)
 }
 
 export interface DiscipleDetail extends DiscipleOverview {
   name: string;
   email: string;
   prayers: PrayerDTO[];
+  notes: NoteDTO[]; // anotações privadas do líder (ADR 0021)
+}
+
+/** Anotação privada do líder sobre um discípulo. O discípulo nunca vê. */
+export interface NoteDTO {
+  id: string;
+  text: string;
+  createdAt: string;
+}
+
+/** Leitura do grupo definida pelo líder (ADR 0021). */
+export interface GroupReading {
+  passage: string;
+  note: string;
+  since: string; // YYYY-MM-DD em que o líder definiu
 }

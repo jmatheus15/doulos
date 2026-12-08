@@ -8,6 +8,8 @@ const userSchema = new Schema(
     role: { type: String, enum: ["leader", "disciple"], required: true },
     leader: { type: Types.ObjectId, ref: "User", index: true },
     inviteCode: { type: String, unique: true, sparse: true },
+    // Leitura do grupo, só no líder (ADR 0021)
+    reading: { passage: String, note: String, since: String },
     failedLogins: { type: Number, default: 0 },
     lockUntil: { type: Date },
   },

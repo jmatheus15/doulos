@@ -3,9 +3,11 @@ import { connectDB } from "@/lib/db";
 import { computeStreak, dayKey } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { getOverview } from "@/lib/services/devotionals";
+import { listNotes } from "@/lib/services/notes";
 import { listPrayers } from "@/lib/services/prayers";
 import { newInviteCode } from "@/lib/services/users";
 import { Devotional } from "@/models/Devotional";
+import { Note } from "@/models/Note";
 import { User } from "@/models/User";
 import type { DiscipleDetail, DiscipleSummary } from "@/types";
 
@@ -48,16 +50,20 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
     .lean();
   if (!disciple) return null;
   const id = String(disciple._id);
-  const [overview, prayers] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id)]);
-  return { name: disciple.name, email: disciple.email, prayers, ...overview };
+  const [overview, prayers, notes] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id), listNotes(leaderId, id)]);
+  return { name: disciple.name, email: disciple.email, prayers, notes, ...overview };
 }
 
-/** Tira o discípulo do grupo. Os devocionais e pedidos continuam dele; ele pode entrar em outro grupo. */
+/**
+ * Tira o discípulo do grupo. Os devocionais e pedidos continuam dele; ele pode entrar em outro grupo.
+ * As anotações do líder sobre ele são apagadas: a relação acabou (ADR 0021).
+ */
 export async function removeDisciple(leaderId: string, discipleId: unknown): Promise<void> {
   if (!isValidObjectId(discipleId)) throw new NotFoundError("Discípulo não encontrado");
   await connectDB();
   const res = await User.updateOne({ _id: discipleId, leader: leaderId, role: "disciple" }, { $unset: { leader: 1 } });
   if (res.matchedCount !== 1) throw new NotFoundError("Discípulo não encontrado");
+  await Note.deleteMany({ leader: leaderId, disciple: String(discipleId) });
 }
 
 /** Novo código de convite: o antigo deixa de funcionar na hora (código vazado). */

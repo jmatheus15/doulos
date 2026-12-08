@@ -1,6 +1,6 @@
 # 0016. Dia do devocional no fuso de Brasília e regra da sequência
 
-- **Status:** Aceito
+- **Status:** Aceito (a regra de quebra da sequência foi revista no 0020)
 - **Data:** 2026-11-28
 
 ## Contexto

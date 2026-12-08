@@ -76,6 +76,15 @@ export const prayerSchema = z.object({
   visibility: z.enum(["group", "leader"], { error: "Escolha quem vê o pedido" }).default("leader"),
 });
 
+export const readingSchema = z.object({
+  passage: z.string({ error: "Informe a passagem" }).trim().min(2, "Informe a passagem").max(120, "Passagem muito longa"),
+  note: z.string({ error: "Recado inválido" }).trim().max(300, "Recado muito longo (máx. 300)").default(""),
+});
+
+export const noteSchema = z.object({
+  text: z.string({ error: "Escreva a anotação" }).trim().min(1, "Escreva a anotação").max(2000, "Anotação muito longa (máx. 2000)"),
+});
+
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });
 
 export const answeredSchema = z.object({ answered: z.boolean({ error: "Informe answered como true ou false" }) });

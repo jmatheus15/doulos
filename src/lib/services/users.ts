@@ -5,6 +5,7 @@ import { isValidObjectId } from "mongoose";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
+import { Note } from "@/models/Note";
 import { Prayer } from "@/models/Prayer";
 import { PushSubscription } from "@/models/PushSubscription";
 import { User } from "@/models/User";
@@ -138,6 +139,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     Devotional.deleteMany({ user: userId }),
     Prayer.deleteMany({ user: userId }),
     PushSubscription.deleteMany({ user: userId }),
+    Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),
   ]);
   await User.deleteOne({ _id: userId });
@@ -150,5 +152,7 @@ export async function joinGroup(userId: string, input: unknown): Promise<Account
   const leader = await User.findOne({ inviteCode, role: "leader" }).select("_id");
   if (!leader) throw new ValidationError("Código de convite inválido");
   await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id } });
+  // Trocou de grupo: as anotações do líder anterior sobre ele somem (ADR 0021)
+  await Note.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
   return getAccount(userId);
 }

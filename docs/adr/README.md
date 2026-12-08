@@ -23,3 +23,5 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0017 | [CI no GitHub Actions como portão da main](0017-ci-no-github-actions-como-portao-da-main.md) | Aceito |
 | 0018 | [Minha conta, gestão do grupo e sessão conferida no banco](0018-minha-conta-gestao-do-grupo-e-sessao-conferida-no-banco.md) | Aceito |
 | 0019 | [Lembretes no navegador com Web Push](0019-lembretes-no-navegador-com-web-push.md) | Aceito |
+| 0020 | [Sequência com folga semanal, marcos e calendário do ano](0020-sequencia-com-folga-semanal-marcos-e-calendario-do-ano.md) | Aceito |
+| 0021 | [Leitura do grupo e anotações privadas do líder](0021-leitura-do-grupo-e-anotacoes-privadas-do-lider.md) | Aceito |

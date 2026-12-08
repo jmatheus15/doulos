@@ -1,6 +1,6 @@
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { computeStreak, dayKey, lastDays } from "@/lib/dates";
+import { computeStreak, dayKey, lastDays, yearDays } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { amenSchema, devotionalSchema, parse, replySchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
@@ -56,6 +56,7 @@ export async function getOverview(userId: string, historyLimit = 30, viewer: "se
     streak: computeStreak(keys, today),
     week: lastDays(keys, 7, today),
     history: all.slice(0, historyLimit).map(map),
+    year: yearDays(keys, today),
   };
 }
 

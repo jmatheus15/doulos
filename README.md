@@ -11,6 +11,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Marca "Fiz meu devocional hoje" (a chama acende) + "O que Deus falou com você?" (obrigatório) + passagem lida |
 | Discípulo | Reflexão privada: "Guardar só para mim" — o líder vê que o dia foi feito, mas não o texto |
 | Discípulo | Streak atual, maior sequência, total de devocionais e os últimos 7 dias |
+| Discípulo | Folga semanal: um dia perdido por semana não zera a sequência (ADR 0020) |
+| Discípulo | Marcos de 7, 30, 100 e 365 dias e calendário do ano com os dias feitos |
+| Discípulo | Leitura do grupo: a passagem que o líder definiu aparece na tela de hoje |
 | Discípulo | Versículo do dia e diário com as reflexões anteriores |
 | Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
 | Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam |
@@ -19,7 +22,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
 | Líder | Responde reflexões e diz "Amém" |
 | Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
-| Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, reflexões e pedidos de oração |
+| Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, calendário do ano, reflexões e pedidos de oração |
+| Líder | Define a leitura do grupo (passagem e recado) para todos lerem a mesma |
+| Líder | Anotações privadas sobre cada discípulo (encontros, motivos de oração); o discípulo nunca vê |
 
 ## Tecnologias
 
@@ -59,6 +64,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019): `POST/DELETE /api/push/subscriptions` (discípulo) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
+- Engajamento (ADR 0021): `GET /api/reading` (leitura do grupo), `PUT/DELETE /api/leader/reading`, `POST /api/leader/disciples/:id/notes` e `DELETE /api/leader/disciples/:id/notes/:noteId` (as anotações vêm em `GET /api/leader/disciples/:id`).
 - CI (ADR 0017): toda branch roda tipos, lint, testes e build no GitHub Actions; merge na `main` só com o CI verde.
 
 ### Postman
@@ -79,7 +85,8 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 
 | Arquivo | Cobre |
 | --- | --- |
-| `tests/dates.test.ts` | Cálculo da streak, fuso de Brasília, semana, versículo do dia |
+| `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
+| `tests/engagement.test.ts` | Leitura do grupo e anotações do líder, com 401/403/404 (IDOR)/422 e limpeza ao sair do grupo |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
 | `tests/account.test.ts` | Minha conta (nome, senha, excluir) e gestão do grupo, com IDOR, mass assignment e NoSQL |
 | `tests/reminders.test.ts` | Lembretes: inscrições, quem recebe, inscrições vencidas, SSRF e o segredo do cron |
@@ -108,6 +115,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | XSS armazenado (`<script>`, `onerror`, `onload`) | React escapa; nada de `dangerouslySetInnerHTML` | `security-xss.test.tsx` |
 | Open redirect (`?callbackUrl=//evil.com`) | `safeCallback` aceita só caminhos internos | `security-xss.test.tsx` |
 | Vazamento de reflexão privada / pedido "só para o líder" | Conteúdo removido no servidor antes de chegar ao líder; mural filtra por `visibility: "group"` e pelo grupo | `reply-privacy.test.ts`, `prayer-visibility.test.ts` |
+| Anotações do líder lidas por outro líder ou pelo discípulo | Filtro por `{ leader, disciple }`, discípulo conferido no grupo; anotações apagadas quando a relação acaba | `engagement.test.ts` |
 | Líder respondendo discípulo de outro grupo (IDOR) | Resposta só se o devocional for de um discípulo do líder e não for privado | `reply-privacy.test.ts` |
 | Sessão esquecida em computador compartilhado | Sem "lembrar de mim", o cookie some ao fechar o navegador e o token expira em 12 h | `remember-me.test.ts` |
 | Payload gigante (DoS) | Limites de tamanho no Zod | `security.test.ts` |

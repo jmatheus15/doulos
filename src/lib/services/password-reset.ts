@@ -18,7 +18,7 @@ const sha256 = (token: string) => createHash("sha256").update(token).digest("hex
  */
 export async function requestPasswordReset(input: unknown): Promise<void> {
   const { email } = parse(forgotPasswordSchema, input);
-  if (!mailConfigured()) throw new AppError("O envio de e-mail não está configurado", 503, "email_not_configured");
+  if (!mailConfigured()) throw new AppError("O envio de e-mail ainda não está disponível. Peça ajuda ao seu líder.", 503, "email_not_configured");
   await connectDB();
   const user = await User.findOne({ email }).select("name email resetRequestedAt").lean();
   if (!user) return;

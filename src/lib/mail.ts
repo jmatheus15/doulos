@@ -13,7 +13,7 @@ let transport: Transporter | undefined;
  * Só texto, sem HTML: o conteúdo do usuário não vira marcação no e-mail.
  */
 export async function sendMail({ to, subject, text }: { to: string; subject: string; text: string }) {
-  if (!mailConfigured()) throw new AppError("O envio de e-mail não está configurado", 503, "email_not_configured");
+  if (!mailConfigured()) throw new AppError("O envio de e-mail ainda não está disponível. Peça ajuda ao seu líder.", 503, "email_not_configured");
   transport ??= nodemailer.createTransport({
     service: "gmail",
     auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },

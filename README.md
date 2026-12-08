@@ -18,6 +18,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
 | Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam |
 | Discípulo | Vê a resposta e o "Amém" do líder em cada reflexão |
+| Todos | "Esqueci minha senha": link por e-mail, válido por 1 hora e uma vez só (ADR 0022) |
+| Todos | Instalar o Doulos como aplicativo no celular ou no computador (PWA) |
+| Discípulo | Lembrete diário às 20h por notificação e, se quiser, por e-mail |
 | Líder | Código de convite do grupo (o discípulo usa no cadastro) |
 | Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
 | Líder | Responde reflexões e diz "Amém" |
@@ -64,6 +67,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019): `POST/DELETE /api/push/subscriptions` (discípulo) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
+- Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
 - Engajamento (ADR 0021): `GET /api/reading` (leitura do grupo), `PUT/DELETE /api/leader/reading`, `POST /api/leader/disciples/:id/notes` e `DELETE /api/leader/disciples/:id/notes/:noteId` (as anotações vêm em `GET /api/leader/disciples/:id`).
 - CI (ADR 0017): toda branch roda tipos, lint, testes e build no GitHub Actions; merge na `main` só com o CI verde.
 
@@ -86,6 +90,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | Arquivo | Cobre |
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
+| `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/engagement.test.ts` | Leitura do grupo e anotações do líder, com 401/403/404 (IDOR)/422 e limpeza ao sair do grupo |
 | `tests/engagement-ui.test.tsx` | Folga e marcos no cartão de constância, calendário do ano e leitura do grupo escapando XSS |
 | `tests/users.test.ts` | Cadastro de líder/discípulo, código de convite, login |
@@ -110,6 +115,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | Escalada de privilégio / mass assignment (`role: "admin"`, campos extras) | Enum de papéis; documento montado campo a campo | `security.test.ts` |
 | Acesso sem login / com papel errado | `proxy.ts` + `requireUser()` em cada page e action | `security-access.test.ts` |
 | JWT forjado ou adulterado | Assinatura verificada com `NEXTAUTH_SECRET` | `security-access.test.ts` |
+| Envenenamento do link de senha (Host falso) / roubo do token no banco | Link montado com `NEXTAUTH_URL`; banco guarda só o SHA-256 do token, válido 1 h e uma vez | `password-reset.test.ts` |
 | Força bruta no login | Bloqueio de 15 min após 5 erros (guardado no banco, funciona no serverless) | `security.test.ts` |
 | Enumeração de usuários | Mesma resposta e bcrypt "falso" quando o e-mail não existe | `security.test.ts` |
 | Senha em texto puro / vazamento do hash | bcrypt; campo `password` com `select: false` | `security.test.ts` |
@@ -154,3 +160,5 @@ scripts/          banco local e seed
 1. Suba o projeto para o GitHub e importe na Vercel.
 2. Em **Settings → Environment Variables** cadastre `MONGODB_URI` e `NEXTAUTH_SECRET` (`NEXTAUTH_URL` = URL do deploy).
 3. No MongoDB Atlas, em **Network Access**, libere o acesso (`0.0.0.0/0`, já que a Vercel não tem IP fixo).
+4. Lembretes por notificação (ADR 0019): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `CRON_SECRET`.
+5. E-mail (ADR 0022): crie uma conta Gmail para o grupo, ligue a verificação em duas etapas, gere uma senha de app em https://myaccount.google.com/apppasswords e cadastre `GMAIL_USER` e `GMAIL_APP_PASSWORD`. Depois, faça um novo deploy.

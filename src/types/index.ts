@@ -12,6 +12,7 @@ export interface SessionUser {
 export interface AccountDTO extends SessionUser {
   inviteCode: string | null; // líder
   leaderName: string | null; // discípulo: nome do líder do grupo (null = sem grupo)
+  emailReminders: boolean; // lembrete diário também por e-mail
 }
 
 export interface DevotionalDTO {

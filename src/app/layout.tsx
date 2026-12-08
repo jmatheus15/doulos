@@ -16,7 +16,8 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Doulos", statusBarStyle: "default" },
 };
 
-export const viewport: Viewport = { themeColor: "#3b2f8f" };
+// Cor da barra de status = fundo do cabeçalho; viewport-fit=cover libera env(safe-area-inset-*) para as abas (ADR 0024)
+export const viewport: Viewport = { themeColor: "#f7f6fb", viewportFit: "cover" };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (

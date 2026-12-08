@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DevotionalForm } from "@/components/organisms/devotional-form";
 import { GroupReading } from "@/components/molecules/group-reading";
-import { Section } from "@/components/molecules/section-header";
-import { Diary } from "@/components/organisms/diary";
 import { StreakCard } from "@/components/organisms/streak-card";
-import { YearCalendar } from "@/components/organisms/year-calendar";
-import { buttonVariants } from "@/components/atoms/ui/button";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
@@ -16,20 +12,15 @@ import { verseOfDay } from "@/lib/verses";
 
 export const metadata: Metadata = { title: "Hoje" };
 
-const RECENT = 7;
-
-export default async function DisciplePage({ searchParams }: PageProps<"/discipulo">) {
+export default async function DisciplePage() {
   const user = await requireUser("disciple");
-  const full = (await searchParams).diario === "completo";
-  const [{ today, streak, week, history, year }, account, reading] = await Promise.all([
-    getOverview(user.id, full ? 60 : RECENT + 2),
+  const [{ today, streak, week }, account, reading] = await Promise.all([
+    getOverview(user.id, 0), // o diário tem a própria aba
     getAccount(user.id),
     getGroupReading(user.id),
   ]);
   const key = dayKey();
   const verse = verseOfDay(key);
-  const past = history.filter((d) => d.date !== key);
-  const shown = full ? past : past.slice(0, RECENT);
 
   return (
     <>
@@ -57,19 +48,6 @@ export default async function DisciplePage({ searchParams }: PageProps<"/discipu
       </section>
 
       <StreakCard streak={streak} week={week} />
-
-      <Section id="ano" title="Meu ano">
-        <YearCalendar days={year} graceDays={streak.graceDays} />
-      </Section>
-
-      <Section id="diario" title="Meu diário">
-        <Diary devotionals={shown} empty="Os dias anteriores vão aparecer aqui, com o que Deus falou em cada um." />
-        {!full && past.length > RECENT && (
-          <Link href="/discipulo?diario=completo" className={buttonVariants({ variant: "outline", className: "justify-self-start" })}>
-            Ver diário completo
-          </Link>
-        )}
-      </Section>
     </>
   );
 }

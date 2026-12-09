@@ -57,6 +57,7 @@ export async function resetPassword(input: unknown): Promise<void> {
     { resetTokenHash: sha256(token), resetTokenExpires: { $gt: new Date() } },
     {
       $set: { password: await bcrypt.hash(password, BCRYPT_ROUNDS), failedLogins: 0 },
+      $inc: { sessionVersion: 1 }, // quem roubou a senha perde a sessão (ADR 0026)
       $unset: { resetTokenHash: 1, resetTokenExpires: 1, lockUntil: 1 },
     },
   );

@@ -29,11 +29,13 @@ export const authOptions: NextAuthOptions = {
         token.id = user.id;
         token.role = user.role;
         token.remember = user.remember;
+        token.version = user.version;
       }
       return token;
     },
     session({ session, token }) {
       session.user = { id: token.id, role: token.role, name: token.name ?? "", email: token.email ?? "" };
+      session.version = token.version;
       return session;
     },
   },

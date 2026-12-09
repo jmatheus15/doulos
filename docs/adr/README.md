@@ -29,3 +29,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0023 | [Instalar o app pelo site (PWA) em vez das lojas](0023-instalar-o-app-pelo-site-pwa-em-vez-das-lojas.md) | Aceito |
 | 0024 | [Navegação por abas no celular e Diário em tela própria](0024-navegacao-por-abas-no-celular-e-diario-em-tela-propria.md) | Aceito |
 | 0025 | [Painel do líder no computador e resumo da semana](0025-painel-do-lider-no-computador-e-resumo-da-semana.md) | Aceito |
+| 0026 | [Sessões derrubadas na troca de senha, "estou orando" e próximo encontro](0026-sessoes-derrubadas-na-troca-de-senha-estou-orando-e-proximo-encontro.md) | Aceito |

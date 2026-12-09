@@ -1,22 +1,35 @@
-import { Lock, Users } from "lucide-react";
+import { HandHeart, Lock, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { PrayerDTO } from "@/types";
 
 const audience = { leader: { label: "Só o líder", Icon: Lock }, group: { label: "Grupo", Icon: Users } };
+
+const names = new Intl.ListFormat("pt-BR", { type: "conjunction" });
+
+/** Para o autor, os nomes ("Bruno e Pr. Marcos estão orando por você"); para os outros, quantos. */
+function prayingText(prayer: PrayerDTO, isAuthor: boolean) {
+  const n = prayer.praying.length;
+  if (n === 0) return null;
+  if (isAuthor) return `${names.format(prayer.praying)} ${n === 1 ? "está orando" : "estão orando"} por você`;
+  return n === 1 ? "1 pessoa orando" : `${n} pessoas orando`;
+}
 
 /** Um pedido de oração. As ações (responder, apagar) entram pelo slot `actions`, vindas de um organismo. */
 export function PrayerItem({
   prayer,
   author,
   leaderView = false,
+  isAuthor = false,
   actions,
 }: {
   prayer: PrayerDTO;
   author?: string;
   leaderView?: boolean;
+  isAuthor?: boolean;
   actions?: React.ReactNode;
 }) {
   const { label, Icon } = audience[prayer.visibility];
+  const praying = prayingText(prayer, isAuthor);
   return (
     <li className={cn("grid gap-3 rounded-xl border bg-card p-4", prayer.answered && "bg-leaf-soft/60")}>
       <div className="grid gap-1">
@@ -29,6 +42,11 @@ export function PrayerItem({
           </span>
           {prayer.answered && <span className="font-semibold text-leaf">Deus respondeu 🙌</span>}
         </p>
+        {praying && (
+          <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
+            <HandHeart className="size-4 shrink-0" aria-hidden /> {praying}
+          </p>
+        )}
       </div>
       {actions}
     </li>

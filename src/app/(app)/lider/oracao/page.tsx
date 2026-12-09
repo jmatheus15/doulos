@@ -22,7 +22,7 @@ export default async function LeaderPrayerPage() {
       {/* Computador: em aberto | respondidos, lado a lado */}
       <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
         <Section id="abertos" title={`Orando (${open.length})`}>
-          <PrayerList prayers={open} leaderView empty="Nenhum pedido em aberto." />
+          <PrayerList prayers={open} leaderView canPray empty="Nenhum pedido em aberto." />
         </Section>
         {answered.length > 0 && (
           <Section id="respondidos" title={`Deus respondeu (${answered.length})`}>

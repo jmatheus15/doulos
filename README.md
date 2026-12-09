@@ -99,6 +99,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
+| `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
 | `tests/care.test.ts` | "Estou orando" (quem pode, IDOR, 422) e próximo encontro (datas, outro grupo, 403) |
 | `tests/session-version.test.ts` | Trocar ou redefinir a senha derruba as sessões abertas |
 | `tests/summary.test.ts` | Resumo da semana: contas por dia, comparação, quem sumiu, pedidos e só o próprio grupo |

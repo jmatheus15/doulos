@@ -6,13 +6,19 @@ import { LoginForm } from "@/components/organisms/login-form";
 
 export const metadata: Metadata = { title: "Entrar" };
 
-export default function LoginPage() {
+export default async function LoginPage({ searchParams }: PageProps<"/login">) {
+  const { motivo } = await searchParams;
   return (
     <div className="grid gap-6">
       <div>
         <h1 className="text-xl font-semibold">Entrar</h1>
         <p className="text-sm text-muted-foreground">Bem-vindo de volta.</p>
       </div>
+      {motivo === "senha" && (
+        <p role="status" className="rounded-lg bg-leaf-soft p-3 text-sm">
+          Senha alterada. Por segurança, saímos da sua conta em todos os aparelhos. Entre com a nova senha.
+        </p>
+      )}
       <Suspense>
         <LoginForm />
       </Suspense>

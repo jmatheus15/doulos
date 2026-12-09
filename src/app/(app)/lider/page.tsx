@@ -2,12 +2,14 @@ import type { Metadata } from "next";
 import { DiscipleList } from "@/components/organisms/disciple-list";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
 import { AttentionList } from "@/components/organisms/attention-list";
+import { MeetingForm } from "@/components/organisms/meeting-form";
 import { ReadingForm } from "@/components/organisms/reading-form";
 import { WeekSummary } from "@/components/organisms/week-summary";
 import { Section } from "@/components/molecules/section-header";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";
+import { getGroupMeeting } from "@/lib/services/meeting";
 import { getGroupReading } from "@/lib/services/reading";
 import { getWeeklySummary } from "@/lib/services/summary";
 import { cn } from "@/lib/utils";
@@ -16,10 +18,11 @@ export const metadata: Metadata = { title: "Meu grupo" };
 
 export default async function LeaderPage() {
   const user = await requireUser("leader");
-  const [{ inviteCode, disciples }, reading, summary] = await Promise.all([
+  const [{ inviteCode, disciples }, reading, summary, meeting] = await Promise.all([
     getLeaderDashboard(user.id),
     getGroupReading(user.id),
     getWeeklySummary(user.id),
+    getGroupMeeting(user.id),
   ]);
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
@@ -63,6 +66,10 @@ export default async function LeaderPage() {
               <WeekSummary summary={summary} />
             </Section>
           )}
+
+          <Section id="encontro" title="Próximo encontro" description="Aparece na tela de hoje de todo o grupo até o dia do encontro.">
+            <MeetingForm meeting={meeting} />
+          </Section>
 
           <Section id="leitura" title="Leitura do grupo" description="Todos veem esta passagem na tela de hoje e ela já vem sugerida no devocional.">
             <ReadingForm reading={reading} />

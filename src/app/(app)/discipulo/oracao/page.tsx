@@ -26,8 +26,8 @@ export default async function PrayerPage() {
         />
       </Section>
 
-      <Section id="mural" title="Mural do grupo" description="Pedidos que seus irmãos compartilharam com todo o grupo.">
-        <PrayerList prayers={wall.filter((p) => p.authorId !== user.id)} empty="Ninguém do grupo compartilhou um pedido ainda." />
+      <Section id="mural" title="Mural do grupo" description="Pedidos que seus irmãos compartilharam com todo o grupo. Toque em “Estou orando” para que saibam.">
+        <PrayerList prayers={wall.filter((p) => p.authorId !== user.id)} canPray empty="Ninguém do grupo compartilhou um pedido ainda." />
       </Section>
     </>
   );

@@ -38,21 +38,19 @@ export function ProfileForm({ name: initial, email }: { name: string; email: str
 export function PasswordForm() {
   const [currentPassword, setCurrent] = useState("");
   const [newPassword, setNew] = useState("");
+  // A troca derruba todas as sessões, inclusive esta (ADR 0026): volta para o login com o aviso
   const change = useApiMutation(() => api("PUT", "/api/me/password", { currentPassword, newPassword }), {
-    onSuccess: () => {
-      setCurrent("");
-      setNew("");
-    },
+    onSuccess: () => signOut({ callbackUrl: "/login?motivo=senha" }),
   });
   return (
     <form className="grid gap-4" onSubmit={submit(() => change.mutate())}>
       <Field id="current-password" label="Senha atual">
         <Input id="current-password" type="password" value={currentPassword} onChange={(e) => setCurrent(e.target.value)} autoComplete="current-password" required />
       </Field>
-      <Field id="new-password" label="Nova senha" hint="Mínimo de 8 caracteres, com letras e números.">
+      <Field id="new-password" label="Nova senha" hint="Mínimo de 8 caracteres, com letras e números. Depois de trocar, você entra de novo em todos os aparelhos.">
         <Input id="new-password" type="password" value={newPassword} onChange={(e) => setNew(e.target.value)} autoComplete="new-password" required minLength={8} maxLength={72} />
       </Field>
-      <FormMessage error={change.error} success={change.isSuccess ? "Senha alterada" : null} />
+      <FormMessage error={change.error} success={change.isSuccess ? "Senha alterada. Entre de novo com a nova senha…" : null} />
       <SubmitButton pending={change.isPending} className="justify-self-start">
         Trocar senha
       </SubmitButton>

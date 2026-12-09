@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { DevotionalForm } from "@/components/organisms/devotional-form";
 import { GroupReading } from "@/components/molecules/group-reading";
+import { MeetingCard } from "@/components/molecules/meeting-card";
 import { StreakCard } from "@/components/organisms/streak-card";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
+import { getGroupMeeting } from "@/lib/services/meeting";
 import { getGroupReading } from "@/lib/services/reading";
 import { getAccount } from "@/lib/services/users";
 import { verseOfDay } from "@/lib/verses";
@@ -14,10 +16,11 @@ export const metadata: Metadata = { title: "Hoje" };
 
 export default async function DisciplePage() {
   const user = await requireUser("disciple");
-  const [{ today, streak, week }, account, reading] = await Promise.all([
+  const [{ today, streak, week }, account, reading, meeting] = await Promise.all([
     getOverview(user.id, 0), // o diário tem a própria aba
     getAccount(user.id),
     getGroupReading(user.id),
+    getGroupMeeting(user.id),
   ]);
   const key = dayKey();
   const verse = verseOfDay(key);
@@ -43,6 +46,7 @@ export default async function DisciplePage() {
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
           </blockquote>
         </div>
+        {meeting && <MeetingCard meeting={meeting} />}
         {reading && <GroupReading reading={reading} />}
         <DevotionalForm today={today} suggestedPassage={reading?.passage} />
       </section>

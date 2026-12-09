@@ -11,13 +11,25 @@ import { base64UrlToBytes, readReminderState, type ReminderState } from "@/lib/p
 const VAPID_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 
 const explain: Partial<Record<ReminderState, string>> = {
-  "ios-install": "No iPhone, toque em Compartilhar → “Adicionar à Tela de Início” e abra o Doulos por lá para ativar o lembrete.",
+  "ios-install": "No iPhone, toque em Compartilhar → “Adicionar à Tela de Início” e abra o Doulos por lá para ativar as notificações.",
   unsupported: "Este navegador não recebe notificações. Tente o Chrome, o Edge ou o Firefox.",
   denied: "As notificações do Doulos estão bloqueadas neste navegador. Libere nas configurações do site e volte aqui.",
 };
 
-/** Liga e desliga o lembrete diário das 20h neste aparelho (ADR 0019). */
-export function ReminderToggle() {
+// O que cada perfil recebe com as notificações ligadas (ADR 0019 e 0027)
+const what = {
+  disciple: {
+    off: "Receba o lembrete das 20h nos dias em que ainda não fez o devocional, e avisos do grupo: resposta do líder, quem está orando por você e a véspera do encontro.",
+    on: "Notificações ativas neste aparelho: lembrete das 20h e avisos do grupo.",
+  },
+  leader: {
+    off: "Receba um aviso quando alguém do grupo fizer um pedido de oração e na véspera do encontro.",
+    on: "Notificações ativas neste aparelho: pedidos novos e véspera do encontro.",
+  },
+};
+
+/** Liga e desliga as notificações neste aparelho (ADR 0019 e 0027). */
+export function ReminderToggle({ role = "disciple" }: { role?: keyof typeof what }) {
   const [state, setState] = useState<ReminderState>("loading");
 
   // Lê o estado do navegador (permissão e inscrição), não dados do servidor
@@ -35,7 +47,7 @@ export function ReminderToggle() {
         subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: base64UrlToBytes(VAPID_KEY!) });
       } catch {
         // O erro do navegador vem em inglês e técnico ("Registration failed…")
-        throw new ApiError("Não foi possível ativar o lembrete neste navegador. Tente de novo ou use o Chrome, o Edge ou o Firefox.", 0, "push_subscribe_failed");
+        throw new ApiError("Não foi possível ativar as notificações neste navegador. Tente de novo ou use o Chrome, o Edge ou o Firefox.", 0, "push_subscribe_failed");
       }
       await api("POST", "/api/push/subscriptions", subscription.toJSON());
     },
@@ -53,7 +65,7 @@ export function ReminderToggle() {
     { onSuccess: () => setState("off") },
   );
 
-  if (!VAPID_KEY) return <p className="text-muted-foreground">Os lembretes ainda não estão disponíveis.</p>;
+  if (!VAPID_KEY) return <p className="text-muted-foreground">As notificações ainda não estão disponíveis.</p>;
   if (state === "loading") return <p className="text-muted-foreground">Verificando este aparelho…</p>;
   if (explain[state]) return <p className="text-muted-foreground">{explain[state]}</p>;
 
@@ -67,11 +79,11 @@ export function ReminderToggle() {
         mutation.mutate();
       }}
     >
-      <p>{on ? "Lembrete ativo neste aparelho. Você recebe um aviso às 20h nos dias em que ainda não fez o devocional." : "Receba um aviso às 20h nos dias em que ainda não fez o devocional."}</p>
+      <p>{on ? what[role].on : what[role].off}</p>
       <FormMessage error={mutation.error} />
       <SubmitButton variant={on ? "outline" : "default"} pending={mutation.isPending} className="justify-self-start">
         {on ? <BellOff aria-hidden /> : <Bell aria-hidden />}
-        {on ? "Desativar lembrete" : "Ativar lembrete"}
+        {on ? "Desativar notificações" : "Ativar notificações"}
       </SubmitButton>
     </form>
   );

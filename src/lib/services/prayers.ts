@@ -1,6 +1,7 @@
 import { isValidObjectId, type Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
+import { notify } from "@/lib/services/notify";
 import { answeredSchema, parse, prayerSchema, prayingSchema } from "@/lib/validation";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
@@ -43,6 +44,9 @@ export async function createPrayer(userId: string, input: unknown): Promise<Pray
   const { text, visibility } = parse(prayerSchema, input);
   await connectDB();
   const doc = await Prayer.create({ user: userId, text, visibility });
+  // O líder fica sabendo do pedido novo; o texto não vai na notificação (tela de bloqueio, ADR 0027)
+  const author = await User.findById(userId).select("name leader").lean();
+  if (author?.leader) await notify([author.leader], { title: `${author.name} fez um pedido de oração`, body: "Toque para ver e orar.", url: "/lider/oracao" });
   return toDTO(doc.toObject(), userId, new Map());
 }
 
@@ -116,8 +120,15 @@ export async function setPraying(userId: string, id: unknown, input: unknown): P
   const group = me?.role === "leader" ? userId : me?.leader && String(me.leader);
   const allowed = author && group && String(author.leader) === group && (me?.role === "leader" || prayer.visibility === "group");
   if (!allowed) throw notFound();
-  const doc = await Prayer.findByIdAndUpdate(id, praying ? { $addToSet: { prayingBy: userId } } : { $pull: { prayingBy: userId } }, {
-    returnDocument: "after",
+  const before = await Prayer.findByIdAndUpdate(id, praying ? { $addToSet: { prayingBy: userId } } : { $pull: { prayingBy: userId } }, {
+    returnDocument: "before",
   }).lean();
-  return { praying, count: doc?.prayingBy?.length ?? 0 };
+  const ids = (before?.prayingBy ?? []).map(String);
+  const was = ids.includes(userId);
+  // Só avisa quando a pessoa começa a orar (tocar de novo não repete) e nunca a si mesma (ADR 0027)
+  if (praying && !was && String(prayer.user) !== userId) {
+    const meDoc = await User.findById(userId).select("name").lean();
+    await notify([String(prayer.user)], { title: `${meDoc?.name ?? "Alguém"} está orando pelo seu pedido`, body: "Toque para ver.", url: "/discipulo/oracao" });
+  }
+  return { praying, count: ids.length + (praying && !was ? 1 : 0) - (!praying && was ? 1 : 0) };
 }

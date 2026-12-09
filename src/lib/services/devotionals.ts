@@ -2,6 +2,7 @@ import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { computeStreak, dayKey, lastDays, yearDays } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
+import { notify } from "@/lib/services/notify";
 import { amenSchema, devotionalSchema, parse, replySchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
 import { User } from "@/models/User";
@@ -73,18 +74,23 @@ async function leaderDevotionalId(leaderId: string, devotionalId: unknown) {
   return dev._id;
 }
 
-async function updateAsLeader(leaderId: string, devotionalId: unknown, set: Partial<Pick<DevotionalDTO, "reply" | "amen">>) {
+/** Grava a resposta/amém e avisa o discípulo no celular (ADR 0027). `action` vazio: sem aviso (amém retirado). */
+async function updateAsLeader(leaderId: string, devotionalId: unknown, set: Partial<Pick<DevotionalDTO, "reply" | "amen">>, action?: string) {
   const id = await leaderDevotionalId(leaderId, devotionalId);
-  const doc = await Devotional.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after" }).lean<Lean>();
+  const doc = await Devotional.findByIdAndUpdate(id, { $set: set }, { returnDocument: "after" }).lean<Lean & { user: unknown }>();
+  if (action) {
+    const leader = await User.findById(leaderId).select("name").lean();
+    await notify([String(doc!.user)], { title: `${leader?.name ?? "Seu líder"} ${action}`, body: "Toque para ver no seu diário.", url: "/discipulo/diario" });
+  }
   return toDTO(doc!);
 }
 
 export async function replyToDevotional(leaderId: string, devotionalId: unknown, input: unknown): Promise<DevotionalDTO> {
   const { reply } = parse(replySchema, input);
-  return updateAsLeader(leaderId, devotionalId, { reply });
+  return updateAsLeader(leaderId, devotionalId, { reply }, "respondeu sua reflexão");
 }
 
 export async function setAmen(leaderId: string, devotionalId: unknown, input: unknown): Promise<DevotionalDTO> {
   const { amen } = parse(amenSchema, input);
-  return updateAsLeader(leaderId, devotionalId, { amen });
+  return updateAsLeader(leaderId, devotionalId, { amen }, amen ? "disse amém à sua reflexão" : undefined);
 }

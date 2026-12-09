@@ -23,6 +23,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Todos | "Esqueci minha senha": link por e-mail, válido por 1 hora e uma vez só (ADR 0022) |
 | Todos | Instalar o Doulos como aplicativo no celular ou no computador (PWA) |
 | Discípulo | Lembrete diário às 20h por notificação e, se quiser, por e-mail |
+| Todos | Avisos no celular: resposta e amém do líder, alguém orando pelo seu pedido, pedido novo (para o líder) e véspera do encontro (ADR 0027) |
 | Líder | Código de convite do grupo (o discípulo usa no cadastro) |
 | Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
 | Líder | Resumo da semana: devocionais por dia, comparação com a semana anterior, dias feitos por discípulo e pedidos (ADR 0025) |
@@ -72,7 +73,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Corpo sempre em JSON (`Content-Type: application/json`; outro tipo responde 415).
 - Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
-- Lembretes (ADR 0019): `POST/DELETE /api/push/subscriptions` (discípulo) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
+- Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
 - Cuidado (ADR 0026): `PUT /api/prayers/:id/praying`, `GET /api/meeting`, `PUT/DELETE /api/leader/meeting`.
 - Resumo da semana (ADR 0025): `GET /api/leader/summary` (líder).
@@ -100,6 +101,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
+| `tests/notifications.test.ts` | Avisos de cuidado: quem recebe, quando não repete, sem texto privado e sem quebrar a ação |
 | `tests/care.test.ts` | "Estou orando" (quem pode, IDOR, 422) e próximo encontro (datas, outro grupo, 403) |
 | `tests/session-version.test.ts` | Trocar ou redefinir a senha derruba as sessões abertas |
 | `tests/summary.test.ts` | Resumo da semana: contas por dia, comparação, quem sumiu, pedidos e só o próprio grupo |

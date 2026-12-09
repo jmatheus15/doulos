@@ -196,11 +196,11 @@ describe("lembrete por e-mail (ADR 0022)", () => {
 });
 
 describe("rotas", () => {
-  it("POST/DELETE de inscrição: 401 sem login, 403 para líder, 204 para discípulo", async () => {
+  it("POST/DELETE de inscrição: 401 sem login, 204 para discípulo e para líder (avisos de cuidado, ADR 0027)", async () => {
     expect((await call(subscriptions.POST, "POST", { body: sub(1) })).status).toBe(401);
     const leader = await makeLeader();
     session.user = { id: leader.id, email: leader.email, name: "L", role: "leader" };
-    expect((await call(subscriptions.POST, "POST", { body: sub(1) })).status).toBe(403);
+    expect((await call(subscriptions.POST, "POST", { body: sub(2) })).status).toBe(204);
     const ana = await makeDisciple(leader.inviteCode);
     session.user = { id: ana.id, email: ana.email, name: "Ana", role: "disciple" };
     expect((await call(subscriptions.POST, "POST", { body: sub(1) })).status).toBe(204);

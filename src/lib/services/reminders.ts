@@ -1,9 +1,9 @@
 import type { Types } from "mongoose";
-import * as webpush from "web-push";
 import { connectDB } from "@/lib/db";
-import { dayKey } from "@/lib/dates";
+import { addDays, dayKey } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { mailConfigured, sendMail, siteUrl } from "@/lib/mail";
+import { notify, pushConfigured, sendPush } from "@/lib/services/notify";
 import { parse, pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
 import { PushSubscription } from "@/models/PushSubscription";
@@ -30,8 +30,6 @@ export const REMINDER = {
   url: "/discipulo",
 };
 
-const pushConfigured = () => !!(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY && process.env.VAPID_SUBJECT);
-
 /**
  * Chamado pelo cron da Vercel às 20h de Brasília: avisa os discípulos que ainda não fizeram o devocional hoje,
  * por notificação (ADR 0019) e, para quem pediu, por e-mail (ADR 0022). Cada canal só roda se estiver configurado.
@@ -44,27 +42,26 @@ export async function sendDailyReminders() {
   await connectDB();
   const doneToday = await Devotional.distinct("user", { date: dayKey() });
   const pending = await User.find({ role: "disciple", _id: { $nin: doneToday } }).distinct("_id");
-  return { pending: pending.length, ...(push ? await pushReminders(pending) : {}), ...(mail ? await emailReminders(pending) : {}) };
+  return {
+    pending: pending.length,
+    ...(push ? await pushReminders(pending) : {}),
+    ...(mail ? await emailReminders(pending) : {}),
+    ...(push ? await meetingReminders() : {}),
+  };
 }
 
-/** Inscrições que o serviço de push diz não existirem mais (404/410) são apagadas. */
-async function pushReminders(pending: Types.ObjectId[]) {
-  const { NEXT_PUBLIC_VAPID_PUBLIC_KEY: pub, VAPID_PRIVATE_KEY: priv, VAPID_SUBJECT: subject } = process.env;
-  webpush.setVapidDetails(subject!, pub!, priv!);
-  const subs = await PushSubscription.find({ user: { $in: pending } }).lean();
-
-  const payload = JSON.stringify(REMINDER);
-  const results = await Promise.allSettled(subs.map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: s.keys! }, payload)));
-
-  const gone = subs.filter((_, i) => {
-    const r = results[i];
-    return r.status === "rejected" && [404, 410].includes((r.reason as { statusCode?: number }).statusCode ?? 0);
-  });
-  if (gone.length) await PushSubscription.deleteMany({ _id: { $in: gone.map((s) => s._id) } });
-
-  const sent = results.filter((r) => r.status === "fulfilled").length;
-  return { subscriptions: subs.length, sent, removed: gone.length, failed: subs.length - sent - gone.length };
+/** Véspera do encontro (ADR 0027): avisa o grupo inteiro, líder incluído. Roda no mesmo cron das 20h. */
+async function meetingReminders() {
+  const tomorrow = addDays(dayKey(), 1);
+  const leaders = await User.find({ role: "leader", "meeting.date": tomorrow }).select("meeting").lean();
+  for (const l of leaders) {
+    const members = await User.find({ leader: l._id, role: "disciple" }).distinct("_id");
+    await notify([l._id, ...members], { title: "Encontro amanhã", body: `Às ${l.meeting!.time}, em ${l.meeting!.place}.`, url: "/" });
+  }
+  return { meetings: leaders.length };
 }
+
+const pushReminders = (pending: Types.ObjectId[]) => sendPush(pending, REMINDER);
 
 async function emailReminders(pending: Types.ObjectId[]) {
   const users = await User.find({ _id: { $in: pending }, emailReminders: true }).select("name email").lean();

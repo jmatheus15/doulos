@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { dayKey } from "@/lib/dates";
 import { ValidationError } from "@/lib/errors";
 
 // Mensagens padrão do Zod em português (campos sem mensagem própria, ex.: chamadas diretas à API)
@@ -95,6 +96,18 @@ export const readingSchema = z.object({
 
 export const noteSchema = z.object({
   text: z.string({ error: "Escreva a anotação" }).trim().min(1, "Escreva a anotação").max(2000, "Anotação muito longa (máx. 2000)"),
+});
+
+export const prayingSchema = z.object({ praying: z.boolean({ error: "Informe praying como true ou false" }) });
+
+export const meetingSchema = z.object({
+  date: z
+    .string({ error: "Informe a data" })
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
+    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Data inválida")
+    .refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
+  time: z.string({ error: "Informe o horário" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
+  place: z.string({ error: "Informe o local" }).trim().min(2, "Informe o local").max(120, "Local muito longo"),
 });
 
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });

@@ -31,7 +31,7 @@ describe("cadastro e login", () => {
   it("login funciona com a senha certa e devolve só dados públicos", async () => {
     const leader = await makeLeader("Pr. João");
     const user = await verifyCredentials({ email: leader.email, password: "senha1234" });
-    expect(user).toEqual({ id: leader.id, name: "Pr. João", email: leader.email, role: "leader" });
+    expect(user).toEqual({ id: leader.id, name: "Pr. João", email: leader.email, role: "leader", version: 0 });
   });
 
   it("login falha com senha errada", async () => {

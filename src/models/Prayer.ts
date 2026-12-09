@@ -5,7 +5,8 @@ const prayerSchema = new Schema(
     user: { type: Types.ObjectId, ref: "User", required: true, index: true },
     text: { type: String, required: true },
     answered: { type: Boolean, default: false },
-    answeredAt: { type: Date }, // quando foi marcado "Deus respondeu" (resumo da semana, ADR 0025)
+    answeredAt: { type: Date },
+    prayingBy: [{ type: Types.ObjectId, ref: "User" }], // quem tocou "Estou orando" (ADR 0026) // quando foi marcado "Deus respondeu" (resumo da semana, ADR 0025)
     // "leader": só o líder vê; "group": aparece no mural do grupo. Pedidos antigos sem o campo contam como "leader".
     visibility: { type: String, enum: ["group", "leader"], default: "leader" },
   },

@@ -46,6 +46,8 @@ export interface PrayerDTO {
   answered: boolean;
   createdAt: string;
   visibility: PrayerVisibility;
+  praying: string[]; // nomes de quem está orando por este pedido (ADR 0026)
+  prayingByMe: boolean;
 }
 
 export interface GroupPrayerDTO extends PrayerDTO {
@@ -99,4 +101,11 @@ export interface WeeklySummary {
   ranking: { id: string; name: string; thisWeek: number; lastWeek: number }[]; // dias feitos (0 a 7)
   missing: { id: string; name: string; lastDate: string | null; days: number | null }[]; // 3+ dias sem devocional
   prayers: { opened: number; answered: number };
+}
+
+/** Próximo encontro do grupo, definido pelo líder (ADR 0026). */
+export interface GroupMeeting {
+  date: string; // YYYY-MM-DD
+  time: string; // HH:MM
+  place: string;
 }

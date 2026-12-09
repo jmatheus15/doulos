@@ -1,20 +1,41 @@
 import { isValidObjectId, type Types } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { NotFoundError } from "@/lib/errors";
-import { answeredSchema, parse, prayerSchema } from "@/lib/validation";
+import { answeredSchema, parse, prayerSchema, prayingSchema } from "@/lib/validation";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
 import type { GroupPrayerDTO, PrayerDTO, PrayerVisibility } from "@/types";
 
-type Lean = { _id: unknown; user?: unknown; text: string; answered: boolean; createdAt: Date; visibility?: PrayerVisibility | null };
+type Lean = {
+  _id: unknown;
+  user?: unknown;
+  text: string;
+  answered: boolean;
+  createdAt: Date;
+  visibility?: PrayerVisibility | null;
+  prayingBy?: unknown[] | null;
+};
 
-const toDTO = (p: Lean): PrayerDTO => ({
-  id: String(p._id),
-  text: p.text,
-  answered: p.answered,
-  createdAt: p.createdAt.toISOString(),
-  visibility: p.visibility === "group" ? "group" : "leader",
-});
+const toDTO = (p: Lean, viewer: string, names: Map<string, string>): PrayerDTO => {
+  const praying = (p.prayingBy ?? []).map(String);
+  return {
+    id: String(p._id),
+    text: p.text,
+    answered: p.answered,
+    createdAt: p.createdAt.toISOString(),
+    visibility: p.visibility === "group" ? "group" : "leader",
+    praying: praying.map((id) => names.get(id) ?? "").filter(Boolean),
+    prayingByMe: praying.includes(viewer),
+  };
+};
+
+/** Converte a lista buscando de uma vez os nomes de quem está orando (ADR 0026). */
+async function toDTOs(list: Lean[], viewer: string): Promise<PrayerDTO[]> {
+  const ids = [...new Set(list.flatMap((p) => (p.prayingBy ?? []).map(String)))];
+  const people = ids.length ? await User.find({ _id: { $in: ids } }).select("name").lean() : [];
+  const names = new Map(people.map((u) => [String(u._id), u.name]));
+  return list.map((p) => toDTO(p, viewer, names));
+}
 
 const ORDER = { answered: 1, createdAt: -1 } as const;
 
@@ -22,23 +43,29 @@ export async function createPrayer(userId: string, input: unknown): Promise<Pray
   const { text, visibility } = parse(prayerSchema, input);
   await connectDB();
   const doc = await Prayer.create({ user: userId, text, visibility });
-  return toDTO(doc.toObject());
+  return toDTO(doc.toObject(), userId, new Map());
 }
 
 export async function listPrayers(userId: string): Promise<PrayerDTO[]> {
   await connectDB();
   const list = await Prayer.find({ user: userId }).sort(ORDER).lean<Lean[]>();
-  return list.map(toDTO);
+  return toDTOs(list, userId);
 }
 
 /** Pedidos com autor. `filter` decide o que entra: o mural só recebe visibility "group". */
-async function withAuthors(members: { _id: Types.ObjectId; name: string }[], filter: Record<string, unknown>, limit: number): Promise<GroupPrayerDTO[]> {
+async function withAuthors(
+  viewer: string,
+  members: { _id: Types.ObjectId; name: string }[],
+  filter: Record<string, unknown>,
+  limit: number,
+): Promise<GroupPrayerDTO[]> {
   const names = new Map(members.map((m) => [String(m._id), m.name]));
   const list = await Prayer.find({ user: { $in: members.map((m) => m._id) }, ...filter })
     .sort(ORDER)
     .limit(limit)
     .lean<Lean[]>();
-  return list.map((p) => ({ ...toDTO(p), authorId: String(p.user), author: names.get(String(p.user)) ?? "" }));
+  const dtos = await toDTOs(list, viewer);
+  return dtos.map((d, i) => ({ ...d, authorId: String(list[i].user), author: names.get(String(list[i].user)) ?? "" }));
 }
 
 /** Mural do grupo, visto por um discípulo: só pedidos marcados para o grupo, só do próprio grupo. */
@@ -47,14 +74,14 @@ export async function listGroupPrayers(discipleId: string, limit = 50): Promise<
   const me = await User.findById(discipleId).select("leader").lean();
   if (!me?.leader) return [];
   const members = await User.find({ leader: me.leader, role: "disciple" }).select("name").lean();
-  return withAuthors(members, { visibility: "group" }, limit);
+  return withAuthors(discipleId, members, { visibility: "group" }, limit);
 }
 
 /** Todos os pedidos dos discípulos do líder (grupo e "só para o líder"). */
 export async function listLeaderPrayers(leaderId: string, limit = 100): Promise<GroupPrayerDTO[]> {
   await connectDB();
   const members = await User.find({ leader: leaderId, role: "disciple" }).select("name").lean();
-  return withAuthors(members, {}, limit);
+  return withAuthors(leaderId, members, {}, limit);
 }
 
 // Toda alteração filtra por { _id, user }: pedido de outra pessoa responde 404 (IDOR).
@@ -66,7 +93,7 @@ export async function setPrayerAnswered(userId: string, id: unknown, input: unkn
   await connectDB();
   const doc = await Prayer.findOneAndUpdate({ _id: id, user: userId }, answered ? { $set: { answered, answeredAt: new Date() } } : { $set: { answered }, $unset: { answeredAt: 1 } }, { returnDocument: "after" }).lean<Lean>();
   if (!doc) throw notFound();
-  return toDTO(doc);
+  return (await toDTOs([doc], userId))[0];
 }
 
 export async function deletePrayer(userId: string, id: unknown): Promise<void> {
@@ -74,4 +101,23 @@ export async function deletePrayer(userId: string, id: unknown): Promise<void> {
   await connectDB();
   const res = await Prayer.deleteOne({ _id: id, user: userId });
   if (res.deletedCount !== 1) throw notFound();
+}
+
+/**
+ * "Estou orando por você" (ADR 0026). Discípulo: só pedidos do mural do próprio grupo.
+ * Líder: qualquer pedido dos seus discípulos. Fora disso, 404 (não revela que o pedido existe).
+ */
+export async function setPraying(userId: string, id: unknown, input: unknown): Promise<{ praying: boolean; count: number }> {
+  const { praying } = parse(prayingSchema, input);
+  if (!isValidObjectId(id)) throw notFound();
+  await connectDB();
+  const [me, prayer] = await Promise.all([User.findById(userId).select("role leader").lean(), Prayer.findById(id).select("user visibility").lean()]);
+  const author = prayer && (await User.findById(prayer.user).select("leader").lean());
+  const group = me?.role === "leader" ? userId : me?.leader && String(me.leader);
+  const allowed = author && group && String(author.leader) === group && (me?.role === "leader" || prayer.visibility === "group");
+  if (!allowed) throw notFound();
+  const doc = await Prayer.findByIdAndUpdate(id, praying ? { $addToSet: { prayingBy: userId } } : { $pull: { prayingBy: userId } }, {
+    returnDocument: "after",
+  }).lean();
+  return { praying, count: doc?.prayingBy?.length ?? 0 };
 }

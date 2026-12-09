@@ -53,7 +53,7 @@ export async function registerUser(input: unknown): Promise<SessionUser> {
 }
 
 /** Retorna o usuário ou null. Mesma resposta para e-mail inexistente, senha errada ou conta bloqueada. */
-export async function verifyCredentials(input: unknown): Promise<SessionUser | null> {
+export async function verifyCredentials(input: unknown): Promise<(SessionUser & { version: number }) | null> {
   const parsed = loginSchema.safeParse(input);
   if (!parsed.success) return null;
   const { email, password } = parsed.data;
@@ -80,17 +80,19 @@ export async function verifyCredentials(input: unknown): Promise<SessionUser | n
   if (user.failedLogins || user.lockUntil) {
     await User.updateOne({ _id: user._id }, { failedLogins: 0, $unset: { lockUntil: 1 } });
   }
-  return { id: String(user._id), name: user.name, email: user.email, role: user.role };
+  return { id: String(user._id), name: user.name, email: user.email, role: user.role, version: user.sessionVersion ?? 0 };
 }
 
 // ---------- Minha conta (ADR 0018) ----------
 
 /** Usuário que ainda existe no banco, ou null (conta apagada: o JWT antigo deixa de valer). */
-export async function findSessionUser(id: unknown): Promise<SessionUser | null> {
+export async function findSessionUser(id: unknown, version = 0): Promise<SessionUser | null> {
   if (!isValidObjectId(id)) return null;
   await connectDB();
-  const u = await User.findById(id).select("name email role").lean();
-  return u ? { id: String(u._id), name: u.name, email: u.email, role: u.role } : null;
+  const u = await User.findById(id).select("name email role sessionVersion").lean();
+  // JWT de antes da última troca de senha (ADR 0026); tokens antigos sem versão valem como 0
+  if (!u || (u.sessionVersion ?? 0) !== version) return null;
+  return { id: String(u._id), name: u.name, email: u.email, role: u.role };
 }
 
 export async function getAccount(userId: string): Promise<AccountDTO> {
@@ -127,7 +129,8 @@ async function checkPassword(userId: string, password: string) {
 export async function changePassword(userId: string, input: unknown): Promise<void> {
   const { currentPassword, newPassword } = parse(passwordChangeSchema, input);
   await checkPassword(userId, currentPassword);
-  await User.updateOne({ _id: userId }, { $set: { password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) } });
+  // Derruba as sessões abertas em outros aparelhos, inclusive esta (o app pede para entrar de novo)
+  await User.updateOne({ _id: userId }, { $set: { password: await bcrypt.hash(newPassword, BCRYPT_ROUNDS) }, $inc: { sessionVersion: 1 } });
 }
 
 /**
@@ -142,6 +145,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     Prayer.deleteMany({ user: userId }),
     PushSubscription.deleteMany({ user: userId }),
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
+    Prayer.updateMany({ prayingBy: userId }, { $pull: { prayingBy: userId } }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),
   ]);
   await User.deleteOne({ _id: userId });

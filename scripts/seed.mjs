@@ -28,6 +28,7 @@ const leader = (
     name: "Pr. Marcos", email: "lider@doulos.test", password, role: "leader",
     inviteCode: "AMOR2026", failedLogins: 0, createdAt: now, updatedAt: now,
     reading: { passage: "Evangelho de João", note: "Um capítulo por dia. No sábado conversamos sobre o que mais marcou.", since: day(2) },
+    meeting: { date: day(-3), time: "19:30", place: "Casa do Pr. Marcos" }, // daqui a 3 dias
   })
 ).insertedId;
 
@@ -76,7 +77,7 @@ for (const [name, email, days] of disciples) {
   if (name === "Ana Clara") {
     await db.collection("prayers").insertMany([
       { user: id, text: "Pela saúde da minha avó", answered: true, answeredAt: new Date(Date.now() - 864e5), visibility: "group", createdAt: new Date(Date.now() - 6 * 864e5), updatedAt: now },
-      { user: id, text: "Sabedoria nas provas da faculdade", answered: false, visibility: "group", createdAt: new Date(Date.now() - 2 * 864e5), updatedAt: now },
+      { user: id, text: "Sabedoria nas provas da faculdade", answered: false, visibility: "group", prayingBy: [leader], createdAt: new Date(Date.now() - 2 * 864e5), updatedAt: now },
       { user: id, text: "Pela conversão do meu pai", answered: false, visibility: "leader", createdAt: now, updatedAt: now },
     ]);
   }

@@ -17,7 +17,8 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Versículo do dia e aba Diário com as reflexões anteriores e o calendário do ano |
 | Todos | No celular, navegação por abas no rodapé; no computador, no cabeçalho (ADR 0024) |
 | Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
-| Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam |
+| Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam e o botão "Estou orando" (o autor vê quem está orando) |
+| Discípulo | Próximo encontro do grupo (data, hora e local) na tela de hoje |
 | Discípulo | Vê a resposta e o "Amém" do líder em cada reflexão |
 | Todos | "Esqueci minha senha": link por e-mail, válido por 1 hora e uma vez só (ADR 0022) |
 | Todos | Instalar o Doulos como aplicativo no celular ou no computador (PWA) |
@@ -27,6 +28,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Resumo da semana: devocionais por dia, comparação com a semana anterior, dias feitos por discípulo e pedidos (ADR 0025) |
 | Líder | "Precisam de atenção": quem está há 3 dias ou mais sem devocional, com mensagem pronta no WhatsApp |
 | Líder | No computador, painel em duas colunas |
+| Líder | Marca o próximo encontro do grupo e também pode orar pelos pedidos |
 | Líder | Responde reflexões e diz "Amém" |
 | Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
 | Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, calendário do ano, reflexões e pedidos de oração |
@@ -72,6 +74,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019): `POST/DELETE /api/push/subscriptions` (discípulo) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
+- Cuidado (ADR 0026): `PUT /api/prayers/:id/praying`, `GET /api/meeting`, `PUT/DELETE /api/leader/meeting`.
 - Resumo da semana (ADR 0025): `GET /api/leader/summary` (líder).
 - Engajamento (ADR 0021): `GET /api/reading` (leitura do grupo), `PUT/DELETE /api/leader/reading`, `POST /api/leader/disciples/:id/notes` e `DELETE /api/leader/disciples/:id/notes/:noteId` (as anotações vêm em `GET /api/leader/disciples/:id`).
 - CI (ADR 0017): toda branch roda tipos, lint, testes e build no GitHub Actions; merge na `main` só com o CI verde.
@@ -96,6 +99,8 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
+| `tests/care.test.ts` | "Estou orando" (quem pode, IDOR, 422) e próximo encontro (datas, outro grupo, 403) |
+| `tests/session-version.test.ts` | Trocar ou redefinir a senha derruba as sessões abertas |
 | `tests/summary.test.ts` | Resumo da semana: contas por dia, comparação, quem sumiu, pedidos e só o próprio grupo |
 | `tests/engagement.test.ts` | Leitura do grupo e anotações do líder, com 401/403/404 (IDOR)/422 e limpeza ao sair do grupo |
 | `tests/engagement-ui.test.tsx` | Folga e marcos no cartão de constância, calendário do ano e leitura do grupo escapando XSS |
@@ -132,6 +137,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | Vazamento de reflexão privada / pedido "só para o líder" | Conteúdo removido no servidor antes de chegar ao líder; mural filtra por `visibility: "group"` e pelo grupo | `reply-privacy.test.ts`, `prayer-visibility.test.ts` |
 | Anotações do líder lidas por outro líder ou pelo discípulo | Filtro por `{ leader, disciple }`, discípulo conferido no grupo; anotações apagadas quando a relação acaba | `engagement.test.ts` |
 | Líder respondendo discípulo de outro grupo (IDOR) | Resposta só se o devocional for de um discípulo do líder e não for privado | `reply-privacy.test.ts` |
+| Senha roubada com sessão já aberta | Trocar ou redefinir a senha sobe `sessionVersion` e todo JWT antigo deixa de valer | `session-version.test.ts` |
 | Sessão esquecida em computador compartilhado | Sem "lembrar de mim", o cookie some ao fechar o navegador e o token expira em 12 h | `remember-me.test.ts` |
 | Payload gigante (DoS) | Limites de tamanho no Zod | `security.test.ts` |
 | Clickjacking / MIME sniffing | `X-Frame-Options: DENY`, `nosniff`, `Referrer-Policy` | `security.test.ts` |

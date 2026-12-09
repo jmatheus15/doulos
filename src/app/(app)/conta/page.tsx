@@ -28,16 +28,17 @@ export default async function AccountPage() {
         <PasswordForm />
       </Section>
 
+      <Section id="lembrete" title="Notificações">
+        <ReminderToggle role={account.role} />
+        {account.role === "disciple" && <EmailReminderToggle enabled={account.emailReminders} email={account.email} />}
+      </Section>
+
       {account.role === "leader" ? (
         <Section id="grupo" title="Convite do grupo" description="Quem se cadastrar com este código entra no seu grupo.">
           <InviteCodeManager code={account.inviteCode ?? ""} />
         </Section>
       ) : (
         <>
-          <Section id="lembrete" title="Lembrete diário">
-            <ReminderToggle />
-            <EmailReminderToggle enabled={account.emailReminders} email={account.email} />
-          </Section>
           <Section id="grupo" title="Meu grupo">
             <JoinGroupForm leaderName={account.leaderName} />
           </Section>

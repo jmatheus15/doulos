@@ -30,3 +30,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0024 | [Navegação por abas no celular e Diário em tela própria](0024-navegacao-por-abas-no-celular-e-diario-em-tela-propria.md) | Aceito |
 | 0025 | [Painel do líder no computador e resumo da semana](0025-painel-do-lider-no-computador-e-resumo-da-semana.md) | Aceito |
 | 0026 | [Sessões derrubadas na troca de senha, "estou orando" e próximo encontro](0026-sessoes-derrubadas-na-troca-de-senha-estou-orando-e-proximo-encontro.md) | Aceito |
+| 0027 | [Avisos de cuidado por notificação](0027-avisos-de-cuidado-por-notificacao.md) | Aceito |

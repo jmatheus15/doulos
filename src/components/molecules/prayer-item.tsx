@@ -42,6 +42,16 @@ export function PrayerItem({
           </span>
           {prayer.answered && <span className="font-semibold text-leaf">Deus respondeu 🙌</span>}
         </p>
+        {prayer.updates.length > 0 && (
+          <ol className="mt-1 grid gap-1.5 border-l-2 border-primary/30 pl-3" aria-label="Atualizações do pedido">
+            {prayer.updates.map((u) => (
+              <li key={u.createdAt} className="text-sm">
+                <span className="text-xs text-muted-foreground">{new Date(u.createdAt).toLocaleDateString("pt-BR")}: </span>
+                {u.text}
+              </li>
+            ))}
+          </ol>
+        )}
         {praying && (
           <p className="flex items-center gap-1.5 text-sm font-medium text-primary">
             <HandHeart className="size-4 shrink-0" aria-hidden /> {praying}

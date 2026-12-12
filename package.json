@@ -11,7 +11,8 @@
     "test:watch": "vitest",
     "db:local": "node scripts/dev-db.mjs",
     "seed": "node --env-file=.env.local scripts/seed.mjs",
-    "api:test": "newman run docs/postman/Doulos.postman_collection.json -e docs/postman/local.postman_environment.json"
+    "api:test": "newman run docs/postman/Doulos.postman_collection.json -e docs/postman/local.postman_environment.json",
+    "e2e": "playwright test"
   },
   "dependencies": {
     "@base-ui/react": "^1.9.0",
@@ -33,6 +34,7 @@
     "zustand": "^5.1.0"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^24.19.4",
     "@types/nodemailer": "^8.0.2",

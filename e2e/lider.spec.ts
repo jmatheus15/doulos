@@ -1,0 +1,35 @@
+import { expect, test } from "@playwright/test";
+import { login } from "./helpers";
+
+test.use({ viewport: { width: 1280, height: 900 }, isMobile: false, hasTouch: false }); // o líder usa o computador
+
+test("líder: quem precisa de atenção, encontro de hoje, presença e plano de leitura", async ({ page }) => {
+  await login(page, "lider@doulos.test");
+  const attention = page.locator("section").filter({ has: page.getByRole("heading", { name: "Precisam de atenção" }) });
+  await expect(attention.getByText("Daniel Rocha")).toBeVisible();
+  const daniel = attention.getByRole("listitem").filter({ hasText: "Daniel Rocha" });
+  await expect(daniel.getByRole("link", { name: /WhatsApp/ })).toHaveAttribute("href", /^https:\/\/wa\.me\/\?text=/);
+
+  // Encontro hoje libera a lista de presença
+  const today = await page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
+  await page.locator("#meeting-date").fill(today);
+  await page.getByRole("button", { name: "Salvar encontro" }).click();
+  await expect(page.getByText("Encontro marcado")).toBeVisible();
+  await page.reload();
+  const attendance = page.locator("section").filter({ has: page.getByRole("heading", { name: "Presença no encontro" }) });
+  await attendance.getByText("Elisa Martins").click();
+  await attendance.getByRole("button", { name: "Salvar presença" }).click();
+  await expect(attendance.getByText("Presença salva.")).toBeVisible();
+
+  // Plano de leitura: um capítulo por dia
+  const reading = page.locator("section").filter({ has: page.getByRole("heading", { name: "Leitura do grupo" }) });
+  await reading.getByRole("radio", { name: /Um livro/ }).click();
+  await reading.locator("#reading-book").selectOption("Filipenses");
+  await reading.getByRole("button", { name: "Salvar leitura" }).click();
+  await expect(reading.getByText("Leitura salva")).toBeVisible(); // gravou; agora pode recarregar
+  await page.reload();
+  await expect(page.getByText("Hoje é o dia 1 de 4: Filipenses 1.")).toBeVisible();
+
+  await page.getByRole("link", { name: /Elisa Martins/ }).first().click();
+  await expect(page.locator("section").filter({ has: page.getByRole("heading", { name: "Encontros" }) }).getByText("presente").first()).toBeAttached();
+});

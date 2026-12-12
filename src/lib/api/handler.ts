@@ -31,7 +31,9 @@ async function readBody(req: Request) {
   }
 }
 
+/** Recurso vira JSON; nada vira 204; um Response pronto (download de arquivo) passa como está. */
 function respond(result: unknown, status: number) {
+  if (result instanceof Response) return result;
   return result === undefined ? new Response(null, { status: 204 }) : Response.json(result, { status });
 }
 

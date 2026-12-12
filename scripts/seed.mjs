@@ -26,7 +26,7 @@ const now = new Date();
 const leader = (
   await db.collection("users").insertOne({
     name: "Pr. Marcos", email: "lider@doulos.test", password, role: "leader",
-    inviteCode: "AMOR2026", failedLogins: 0, createdAt: now, updatedAt: now,
+    inviteCode: "AMOR2026", failedLogins: 0, createdAt: now, updatedAt: now, onboardedAt: now, // demonstração sem as boas-vindas
     reading: { passage: "Evangelho de João", note: "Um capítulo por dia. No sábado conversamos sobre o que mais marcou.", since: day(2) },
     meeting: { date: day(-3), time: "19:30", place: "Casa do Pr. Marcos" }, // daqui a 3 dias
   })
@@ -60,7 +60,7 @@ const disciples = [
 for (const [name, email, days] of disciples) {
   const id = (
     await db.collection("users").insertOne({
-      name, email, password, role: "disciple", leader, failedLogins: 0, createdAt: now, updatedAt: now,
+      name, email, password, role: "disciple", leader, failedLogins: 0, createdAt: now, updatedAt: now, onboardedAt: now,
     })
   ).insertedId;
   if (days.length) {

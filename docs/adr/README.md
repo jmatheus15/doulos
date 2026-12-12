@@ -33,3 +33,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0027 | [Avisos de cuidado por notificação](0027-avisos-de-cuidado-por-notificacao.md) | Aceito |
 | 0028 | [Trilha de discipulado](0028-trilha-de-discipulado.md) | Aceito |
 | 0029 | [Presença nos encontros e plano de leitura por capítulos](0029-presenca-nos-encontros-e-plano-de-leitura-por-capitulos.md) | Aceito |
+| 0030 | [Exportar meus dados e boas-vindas do primeiro acesso](0030-exportar-meus-dados-e-boas-vindas-do-primeiro-acesso.md) | Aceito |

@@ -99,7 +99,7 @@ export async function findSessionUser(id: unknown, version = 0): Promise<Session
 
 export async function getAccount(userId: string): Promise<AccountDTO> {
   await connectDB();
-  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders").populate<{ leader: { name: string } | null }>("leader", "name").lean();
+  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders onboardedAt").populate<{ leader: { name: string } | null }>("leader", "name").lean();
   if (!u) throw new NotFoundError("Conta não encontrada");
   return {
     id: String(u._id),
@@ -109,14 +109,18 @@ export async function getAccount(userId: string): Promise<AccountDTO> {
     inviteCode: u.role === "leader" ? (u.inviteCode ?? null) : null,
     leaderName: u.leader?.name ?? null,
     emailReminders: !!u.emailReminders,
+    onboarded: !!u.onboardedAt,
   };
 }
 
 export async function updateProfile(userId: string, input: unknown): Promise<AccountDTO> {
-  const { name, emailReminders } = parse(profileSchema, input);
+  const { name, emailReminders, onboarded } = parse(profileSchema, input);
   await connectDB();
   // Só os campos enviados; o resto do corpo é ignorado (mass assignment)
-  await User.updateOne({ _id: userId }, { $set: { ...(name !== undefined && { name }), ...(emailReminders !== undefined && { emailReminders }) } });
+  await User.updateOne(
+    { _id: userId },
+    { $set: { ...(name !== undefined && { name }), ...(emailReminders !== undefined && { emailReminders }), ...(onboarded && { onboardedAt: new Date() }) } },
+  );
   return getAccount(userId);
 }
 

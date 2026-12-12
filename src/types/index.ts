@@ -13,6 +13,7 @@ export interface AccountDTO extends SessionUser {
   inviteCode: string | null; // líder
   leaderName: string | null; // discípulo: nome do líder do grupo (null = sem grupo)
   emailReminders: boolean; // lembrete diário também por e-mail
+  onboarded: boolean; // já viu as boas-vindas do primeiro acesso (ADR 0030)
 }
 
 export interface DevotionalDTO {

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DiscipleList } from "@/components/organisms/disciple-list";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
+import { AttendanceForm } from "@/components/organisms/attendance-form";
 import { AttentionList } from "@/components/organisms/attention-list";
 import { MeetingForm } from "@/components/organisms/meeting-form";
 import { ReadingForm } from "@/components/organisms/reading-form";
@@ -9,6 +10,7 @@ import { Section } from "@/components/molecules/section-header";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getLeaderDashboard } from "@/lib/services/group";
+import { getAttendanceMeeting } from "@/lib/services/attendance";
 import { getGroupMeeting } from "@/lib/services/meeting";
 import { getGroupReading } from "@/lib/services/reading";
 import { getWeeklySummary } from "@/lib/services/summary";
@@ -18,11 +20,12 @@ export const metadata: Metadata = { title: "Meu grupo" };
 
 export default async function LeaderPage() {
   const user = await requireUser("leader");
-  const [{ inviteCode, disciples }, reading, summary, meeting] = await Promise.all([
+  const [{ inviteCode, disciples }, reading, summary, meeting, attendance] = await Promise.all([
     getLeaderDashboard(user.id),
     getGroupReading(user.id),
     getWeeklySummary(user.id),
     getGroupMeeting(user.id),
+    getAttendanceMeeting(user.id),
   ]);
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
@@ -64,6 +67,12 @@ export default async function LeaderPage() {
           {total > 0 && (
             <Section id="semana" title="Resumo da semana">
               <WeekSummary summary={summary} />
+            </Section>
+          )}
+
+          {attendance && total > 0 && (
+            <Section id="presenca" title="Presença no encontro" description="Marque quem esteve no encontro.">
+              <AttendanceForm meeting={attendance} disciples={disciples} />
             </Section>
           )}
 

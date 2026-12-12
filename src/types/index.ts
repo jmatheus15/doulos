@@ -77,6 +77,7 @@ export interface DiscipleDetail extends DiscipleOverview {
   prayers: PrayerDTO[];
   notes: NoteDTO[]; // anotações privadas do líder (ADR 0021)
   trail: TrailProgress; // trilha de discipulado (ADR 0028)
+  attendance: { date: string; present: boolean }[]; // últimos encontros com presença marcada (ADR 0029)
 }
 
 /** Anotação privada do líder sobre um discípulo. O discípulo nunca vê. */
@@ -88,9 +89,10 @@ export interface NoteDTO {
 
 /** Leitura do grupo definida pelo líder (ADR 0021). */
 export interface GroupReading {
-  passage: string;
+  passage: string; // no plano, o capítulo de hoje ("João 3")
   note: string;
-  since: string; // YYYY-MM-DD em que o líder definiu
+  since: string; // YYYY-MM-DD em que o líder definiu (no plano, o dia 1)
+  plan: { book: string; day: number; total: number } | null; // um capítulo por dia (ADR 0029)
 }
 
 /** Resumo da semana do grupo para o líder (ADR 0025). "Semana" = os últimos 7 dias, terminando hoje. */
@@ -137,4 +139,9 @@ export interface TrailProgress {
   total: number;
   current: string | null; // etapa da próxima lição; null se concluiu tudo
   answers: { slug: string; title: string; stage: string; answer: string; completedAt: string }[];
+}
+
+/** Encontro que já chegou e pode ter a presença marcada (ADR 0029). */
+export interface AttendanceMeeting extends GroupMeeting {
+  present: string[]; // ids dos discípulos presentes
 }

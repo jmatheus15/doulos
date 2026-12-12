@@ -96,6 +96,9 @@ for (const [name, email, days] of disciples) {
     await db.collection("prayers").insertOne({ user: id, text: "Por uma vaga de estágio", answered: false, visibility: "group", createdAt: new Date(Date.now() - 864e5), updatedAt: now });
   }
 }
+// Presença no encontro da semana passada (ADR 0029)
+const present = await db.collection("users").find({ email: { $in: ["ana@doulos.test", "bruno@doulos.test", "elisa@doulos.test"] } }).toArray();
+await db.collection("attendances").insertOne({ leader, date: day(4), present: present.map((u) => u._id), createdAt: now, updatedAt: now });
 await db.collection("devotionals").createIndex({ user: 1, date: -1 }, { unique: true });
 console.log("Seed ok. Hoje =", today);
 await mongoose.disconnect();

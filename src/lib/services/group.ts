@@ -3,11 +3,13 @@ import { connectDB } from "@/lib/db";
 import { computeStreak, dayKey } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { getOverview } from "@/lib/services/devotionals";
+import { attendanceOf } from "@/lib/services/attendance";
 import { listNotes } from "@/lib/services/notes";
 import { listPrayers } from "@/lib/services/prayers";
 import { getTrailProgress } from "@/lib/services/trail";
 import { newInviteCode } from "@/lib/services/users";
 import { Devotional } from "@/models/Devotional";
+import { Attendance } from "@/models/Attendance";
 import { Note } from "@/models/Note";
 import { User } from "@/models/User";
 import type { DiscipleDetail, DiscipleSummary } from "@/types";
@@ -51,8 +53,14 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
     .lean();
   if (!disciple) return null;
   const id = String(disciple._id);
-  const [overview, prayers, notes, trail] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id), listNotes(leaderId, id), getTrailProgress(id)]);
-  return { name: disciple.name, email: disciple.email, prayers, notes, trail, ...overview };
+  const [overview, prayers, notes, trail, attendance] = await Promise.all([
+    getOverview(id, 30, "leader"),
+    listPrayers(id),
+    listNotes(leaderId, id),
+    getTrailProgress(id),
+    attendanceOf(leaderId, id),
+  ]);
+  return { name: disciple.name, email: disciple.email, prayers, notes, trail, attendance, ...overview };
 }
 
 /**
@@ -65,6 +73,7 @@ export async function removeDisciple(leaderId: string, discipleId: unknown): Pro
   const res = await User.updateOne({ _id: discipleId, leader: leaderId, role: "disciple" }, { $unset: { leader: 1 } });
   if (res.matchedCount !== 1) throw new NotFoundError("Discípulo não encontrado");
   await Note.deleteMany({ leader: leaderId, disciple: String(discipleId) });
+  await Attendance.updateMany({ leader: leaderId }, { $pull: { present: String(discipleId) } });
 }
 
 /** Novo código de convite: o antigo deixa de funcionar na hora (código vazado). */

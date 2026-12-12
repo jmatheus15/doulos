@@ -32,3 +32,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0026 | [Sessões derrubadas na troca de senha, "estou orando" e próximo encontro](0026-sessoes-derrubadas-na-troca-de-senha-estou-orando-e-proximo-encontro.md) | Aceito |
 | 0027 | [Avisos de cuidado por notificação](0027-avisos-de-cuidado-por-notificacao.md) | Aceito |
 | 0028 | [Trilha de discipulado](0028-trilha-de-discipulado.md) | Aceito |
+| 0029 | [Presença nos encontros e plano de leitura por capítulos](0029-presenca-nos-encontros-e-plano-de-leitura-por-capitulos.md) | Aceito |

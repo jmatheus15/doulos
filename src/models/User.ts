@@ -9,7 +9,7 @@ const userSchema = new Schema(
     leader: { type: Types.ObjectId, ref: "User", index: true },
     inviteCode: { type: String, unique: true, sparse: true },
     // Leitura do grupo, só no líder (ADR 0021)
-    reading: { passage: String, note: String, since: String },
+    reading: { passage: String, book: String, note: String, since: String }, // book: plano de um capítulo por dia (ADR 0029)
     // Próximo encontro do grupo, só no líder (ADR 0026)
     meeting: { date: String, time: String, place: String },
     emailReminders: { type: Boolean, default: false }, // lembrete diário também por e-mail (ADR 0022)

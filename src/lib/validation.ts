@@ -129,6 +129,10 @@ export const attendanceSchema = z.object({
     .max(200, "Lista de presença inválida"),
 });
 
+export const prayerUpdateSchema = z.object({
+  text: z.string({ error: "Escreva a atualização" }).trim().min(3, "Escreva a atualização").max(500, "Atualização muito longa (máx. 500)"),
+});
+
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });
 
 export const answeredSchema = z.object({ answered: z.boolean({ error: "Informe answered como true ou false" }) });

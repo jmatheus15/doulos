@@ -9,6 +9,7 @@ import { RemoveDiscipleButton } from "@/components/organisms/group-actions";
 import { LeaderNotes } from "@/components/organisms/leader-notes";
 import { PrayerList } from "@/components/organisms/prayer-list";
 import { StreakCard } from "@/components/organisms/streak-card";
+import { TrailProgress } from "@/components/organisms/trail-progress";
 import { YearCalendar } from "@/components/organisms/year-calendar";
 import { requireUser } from "@/lib/session";
 import { getDiscipleDetail } from "@/lib/services/group";
@@ -41,6 +42,10 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
 
           <Section id="ano" title="O ano de devocionais">
             <YearCalendar days={d.year} graceDays={d.streak.graceDays} />
+          </Section>
+
+          <Section id="trilha" title="Trilha de discipulado">
+            <TrailProgress trail={d.trail} />
           </Section>
 
           <Section id="anotacoes" title="Minhas anotações" description={`Só você vê. ${d.name.split(" ")[0]} não tem acesso.`}>

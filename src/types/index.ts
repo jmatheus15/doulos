@@ -49,6 +49,7 @@ export interface PrayerDTO {
   visibility: PrayerVisibility;
   praying: string[]; // nomes de quem está orando por este pedido (ADR 0026)
   prayingByMe: boolean;
+  updates: { text: string; createdAt: string }[]; // atualizações do autor (ADR 0031)
 }
 
 export interface GroupPrayerDTO extends PrayerDTO {

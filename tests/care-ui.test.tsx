@@ -14,6 +14,7 @@ const prayer = (praying: string[]): PrayerDTO => ({
   visibility: "group",
   praying,
   prayingByMe: false,
+  updates: [],
 });
 
 describe("quem está orando", () => {

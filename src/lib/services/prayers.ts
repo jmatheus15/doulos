@@ -1,8 +1,8 @@
 import { isValidObjectId, type Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { NotFoundError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 import { notify } from "@/lib/services/notify";
-import { answeredSchema, parse, prayerSchema, prayingSchema } from "@/lib/validation";
+import { answeredSchema, parse, prayerSchema, prayerUpdateSchema, prayingSchema } from "@/lib/validation";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
 import type { GroupPrayerDTO, PrayerDTO, PrayerVisibility } from "@/types";
@@ -15,6 +15,7 @@ type Lean = {
   createdAt: Date;
   visibility?: PrayerVisibility | null;
   prayingBy?: unknown[] | null;
+  updates?: { text: string; createdAt: Date }[] | null;
 };
 
 const toDTO = (p: Lean, viewer: string, names: Map<string, string>): PrayerDTO => {
@@ -27,6 +28,7 @@ const toDTO = (p: Lean, viewer: string, names: Map<string, string>): PrayerDTO =
     visibility: p.visibility === "group" ? "group" : "leader",
     praying: praying.map((id) => names.get(id) ?? "").filter(Boolean),
     prayingByMe: praying.includes(viewer),
+    updates: (p.updates ?? []).map((u) => ({ text: u.text, createdAt: u.createdAt.toISOString() })),
   };
 };
 
@@ -95,9 +97,15 @@ export async function setPrayerAnswered(userId: string, id: unknown, input: unkn
   const { answered } = parse(answeredSchema, input);
   if (!isValidObjectId(id)) throw notFound();
   await connectDB();
-  const doc = await Prayer.findOneAndUpdate({ _id: id, user: userId }, answered ? { $set: { answered, answeredAt: new Date() } } : { $set: { answered }, $unset: { answeredAt: 1 } }, { returnDocument: "after" }).lean<Lean>();
-  if (!doc) throw notFound();
-  return (await toDTOs([doc], userId))[0];
+  const before = await Prayer.findOneAndUpdate(
+    { _id: id, user: userId },
+    answered ? { $set: { answered, answeredAt: new Date() } } : { $set: { answered }, $unset: { answeredAt: 1 } },
+    { returnDocument: "before" },
+  ).lean<Lean>();
+  if (!before) throw notFound();
+  // Quem estava orando fica sabendo da resposta, uma vez (ADR 0031)
+  if (answered && !before.answered) await notifyPraying(before, (name) => `Deus respondeu o pedido de ${name}!`);
+  return (await toDTOs([{ ...before, answered }], userId))[0];
 }
 
 export async function deletePrayer(userId: string, id: unknown): Promise<void> {
@@ -131,4 +139,36 @@ export async function setPraying(userId: string, id: unknown, input: unknown): P
     await notify([String(prayer.user)], { title: `${meDoc?.name ?? "Alguém"} está orando pelo seu pedido`, body: "Toque para ver.", url: "/discipulo/oracao" });
   }
   return { praying, count: ids.length + (praying && !was ? 1 : 0) - (!praying && was ? 1 : 0) };
+}
+
+export const MAX_PRAYER_UPDATES = 20;
+
+/** Avisa quem está orando pelo pedido (menos o autor); líder e discípulos abrem telas diferentes (ADR 0031). */
+async function notifyPraying(prayer: Lean, title: (author: string) => string) {
+  const author = await User.findById(prayer.user).select("name leader").lean();
+  if (!author) return;
+  const ids = (prayer.prayingBy ?? []).map(String).filter((id) => id !== String(prayer.user));
+  const leader = author.leader ? String(author.leader) : null;
+  const disciples = ids.filter((id) => id !== leader);
+  const payload = { title: title(author.name), body: "Toque para ver." };
+  await notify(disciples, { ...payload, url: "/discipulo/oracao" });
+  if (leader && ids.includes(leader)) await notify([leader], { ...payload, url: "/lider/oracao" });
+}
+
+/** O autor conta como está o pedido; quem está orando recebe um aviso (ADR 0031). Até 20 por pedido. */
+export async function addPrayerUpdate(userId: string, id: unknown, input: unknown): Promise<PrayerDTO> {
+  const { text } = parse(prayerUpdateSchema, input);
+  if (!isValidObjectId(id)) throw notFound();
+  await connectDB();
+  const doc = await Prayer.findOneAndUpdate(
+    { _id: id, user: userId, [`updates.${MAX_PRAYER_UPDATES - 1}`]: { $exists: false } },
+    { $push: { updates: { text, createdAt: new Date() } } },
+    { returnDocument: "after" },
+  ).lean<Lean>();
+  if (!doc) {
+    if (await Prayer.exists({ _id: id, user: userId })) throw new ValidationError(`Este pedido já tem ${MAX_PRAYER_UPDATES} atualizações`);
+    throw notFound();
+  }
+  await notifyPraying(doc, (name) => `${name} atualizou um pedido de oração`);
+  return (await toDTOs([doc], userId))[0];
 }

@@ -15,7 +15,7 @@ export async function collectMyData(userId: string) {
   if (!user) throw new NotFoundError("Conta não encontrada");
   const [devotionals, prayers, lessons, notes] = await Promise.all([
     Devotional.find({ user: userId }).sort({ date: 1 }).select("date passage reflection private reply amen").lean(),
-    Prayer.find({ user: userId }).sort({ createdAt: 1 }).select("text visibility answered answeredAt createdAt").lean(),
+    Prayer.find({ user: userId }).sort({ createdAt: 1 }).select("text visibility answered answeredAt createdAt updates").lean(),
     LessonProgress.find({ user: userId }).sort({ completedAt: 1 }).select("lesson answer completedAt").lean(),
     user.role === "leader" ? Note.find({ leader: userId }).sort({ createdAt: 1 }).populate<{ disciple: { name: string } | null }>("disciple", "name").lean() : [],
   ]);
@@ -29,6 +29,7 @@ export async function collectMyData(userId: string) {
       answered: p.answered,
       createdAt: p.createdAt.toISOString(),
       answeredAt: p.answeredAt?.toISOString() ?? null,
+      updates: (p.updates ?? []).map((u) => ({ text: u.text, createdAt: u.createdAt.toISOString() })),
     })),
     trail: lessons.map((l) => {
       const lesson = findLesson(l.lesson);
@@ -55,6 +56,7 @@ export function toText(d: MyData) {
   out.push(`## Pedidos de oração (${d.prayers.length})`, ``);
   for (const p of d.prayers) {
     out.push(`- ${longDate(p.createdAt)}: ${p.text} (${p.visibility === "group" ? "todo o grupo" : "só o líder"})${p.answered ? ". Deus respondeu!" : ""}`);
+    for (const u of p.updates) out.push(`  - Atualização em ${longDate(u.createdAt)}: ${u.text}`);
   }
   out.push(``, `## Trilha de discipulado (${d.trail.length} ${d.trail.length === 1 ? "lição" : "lições"})`, ``);
   for (const t of d.trail) out.push(`### ${t.lesson} (${t.stage})`, ``, `_${t.question}_`, ``, t.answer, ``);

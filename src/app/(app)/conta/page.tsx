@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { LogoutButton } from "@/components/atoms/logout-button";
+import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section, SectionHeader } from "@/components/molecules/section-header";
 import { DeleteAccountForm, JoinGroupForm, PasswordForm, ProfileForm } from "@/components/organisms/account-forms";
 import { InviteCodeManager } from "@/components/organisms/group-actions";
@@ -47,6 +48,18 @@ export default async function AccountPage() {
 
       <Section id="app" title="Aplicativo" description="Instale o Doulos para abrir direto da tela inicial, como qualquer app.">
         <InstallApp />
+      </Section>
+
+      <Section id="dados" title="Meus dados" description="Baixe tudo o que você escreveu no Doulos: diário, pedidos de oração e respostas da trilha.">
+        {/* Download direto da API (mesma origem, com o cookie da sessão), ADR 0030 */}
+        <div className="flex flex-wrap gap-2">
+          <a href="/api/me/export" download className={buttonVariants({ variant: "outline" })}>
+            Baixar meus dados
+          </a>
+          <a href="/api/me/export?format=json" download className={buttonVariants({ variant: "ghost" })}>
+            Versão JSON
+          </a>
+        </div>
       </Section>
 
       {/* No celular o cabeçalho não tem o botão de sair (ADR 0024) */}

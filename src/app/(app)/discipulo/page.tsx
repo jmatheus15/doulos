@@ -4,6 +4,7 @@ import { DevotionalForm } from "@/components/organisms/devotional-form";
 import { GroupReading } from "@/components/molecules/group-reading";
 import { MeetingCard } from "@/components/molecules/meeting-card";
 import { StreakCard } from "@/components/organisms/streak-card";
+import { Welcome } from "@/components/organisms/welcome";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
@@ -52,6 +53,7 @@ export default async function DisciplePage() {
       </section>
 
       <StreakCard streak={streak} week={week} />
+      {!account.onboarded && <Welcome role="disciple" />}
     </>
   );
 }

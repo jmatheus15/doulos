@@ -6,6 +6,7 @@ import { AttentionList } from "@/components/organisms/attention-list";
 import { MeetingForm } from "@/components/organisms/meeting-form";
 import { ReadingForm } from "@/components/organisms/reading-form";
 import { WeekSummary } from "@/components/organisms/week-summary";
+import { Welcome } from "@/components/organisms/welcome";
 import { Section } from "@/components/molecules/section-header";
 import { formatLongDay, dayKey } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
@@ -14,18 +15,20 @@ import { getAttendanceMeeting } from "@/lib/services/attendance";
 import { getGroupMeeting } from "@/lib/services/meeting";
 import { getGroupReading } from "@/lib/services/reading";
 import { getWeeklySummary } from "@/lib/services/summary";
+import { getAccount } from "@/lib/services/users";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Meu grupo" };
 
 export default async function LeaderPage() {
   const user = await requireUser("leader");
-  const [{ inviteCode, disciples }, reading, summary, meeting, attendance] = await Promise.all([
+  const [{ inviteCode, disciples }, reading, summary, meeting, attendance, account] = await Promise.all([
     getLeaderDashboard(user.id),
     getGroupReading(user.id),
     getWeeklySummary(user.id),
     getGroupMeeting(user.id),
     getAttendanceMeeting(user.id),
+    getAccount(user.id),
   ]);
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
@@ -95,6 +98,7 @@ export default async function LeaderPage() {
           </section>
         </div>
       </div>
+      {!account.onboarded && <Welcome role="leader" inviteCode={inviteCode} />}
     </>
   );
 }

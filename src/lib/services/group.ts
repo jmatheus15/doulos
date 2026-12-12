@@ -5,6 +5,7 @@ import { NotFoundError } from "@/lib/errors";
 import { getOverview } from "@/lib/services/devotionals";
 import { listNotes } from "@/lib/services/notes";
 import { listPrayers } from "@/lib/services/prayers";
+import { getTrailProgress } from "@/lib/services/trail";
 import { newInviteCode } from "@/lib/services/users";
 import { Devotional } from "@/models/Devotional";
 import { Note } from "@/models/Note";
@@ -50,8 +51,8 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
     .lean();
   if (!disciple) return null;
   const id = String(disciple._id);
-  const [overview, prayers, notes] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id), listNotes(leaderId, id)]);
-  return { name: disciple.name, email: disciple.email, prayers, notes, ...overview };
+  const [overview, prayers, notes, trail] = await Promise.all([getOverview(id, 30, "leader"), listPrayers(id), listNotes(leaderId, id), getTrailProgress(id)]);
+  return { name: disciple.name, email: disciple.email, prayers, notes, trail, ...overview };
 }
 
 /**

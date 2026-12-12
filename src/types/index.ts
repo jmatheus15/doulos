@@ -76,6 +76,7 @@ export interface DiscipleDetail extends DiscipleOverview {
   email: string;
   prayers: PrayerDTO[];
   notes: NoteDTO[]; // anotações privadas do líder (ADR 0021)
+  trail: TrailProgress; // trilha de discipulado (ADR 0028)
 }
 
 /** Anotação privada do líder sobre um discípulo. O discípulo nunca vê. */
@@ -108,4 +109,32 @@ export interface GroupMeeting {
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   place: string;
+}
+
+/** Trilha de discipulado (ADR 0028). */
+export interface TrailDTO {
+  stages: { id: string; title: string; description: string; done: number; lessons: { slug: string; title: string; passage: string; done: boolean }[] }[];
+  done: number;
+  total: number;
+  next: string | null; // primeira lição ainda não concluída
+}
+
+export interface LessonDTO {
+  slug: string;
+  title: string;
+  passage: string;
+  text: string[];
+  question: string;
+  stage: string;
+  answer: string; // "" se ainda não concluiu
+  completedAt: string | null;
+  next: string | null; // lição seguinte na ordem da trilha
+}
+
+/** O que o líder vê da trilha de um discípulo. */
+export interface TrailProgress {
+  done: number;
+  total: number;
+  current: string | null; // etapa da próxima lição; null se concluiu tudo
+  answers: { slug: string; title: string; stage: string; answer: string; completedAt: string }[];
 }

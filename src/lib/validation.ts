@@ -110,6 +110,10 @@ export const meetingSchema = z.object({
   place: z.string({ error: "Informe o local" }).trim().min(2, "Informe o local").max(120, "Local muito longo"),
 });
 
+export const lessonAnswerSchema = z.object({
+  answer: z.string({ error: "Responda a pergunta da lição" }).trim().min(3, "Responda a pergunta da lição").max(2000, "Resposta muito longa (máx. 2000)"),
+});
+
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });
 
 export const answeredSchema = z.object({ answered: z.boolean({ error: "Informe answered como true ou false" }) });

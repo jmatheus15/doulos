@@ -5,6 +5,7 @@ import { isValidObjectId } from "mongoose";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
+import { LessonProgress } from "@/models/LessonProgress";
 import { Note } from "@/models/Note";
 import { Prayer } from "@/models/Prayer";
 import { PushSubscription } from "@/models/PushSubscription";
@@ -144,6 +145,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     Devotional.deleteMany({ user: userId }),
     Prayer.deleteMany({ user: userId }),
     PushSubscription.deleteMany({ user: userId }),
+    LessonProgress.deleteMany({ user: userId }),
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
     Prayer.updateMany({ prayingBy: userId }, { $pull: { prayingBy: userId } }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),

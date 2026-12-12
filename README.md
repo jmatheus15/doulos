@@ -16,6 +16,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Leitura do grupo: a passagem que o líder definiu aparece na tela de hoje |
 | Discípulo | Versículo do dia e aba Diário com as reflexões anteriores e o calendário do ano |
 | Todos | No celular, navegação por abas no rodapé; no computador, no cabeçalho (ADR 0024) |
+| Discípulo | Trilha de discipulado: 4 etapas e 12 lições com passagem, texto e pergunta (ADR 0028) |
 | Discípulo | Pedidos de oração para **só o líder** ou **todo o grupo**: criar, marcar "Deus respondeu", reabrir, apagar (com confirmação) |
 | Discípulo | Mural do grupo com os pedidos que os irmãos compartilharam e o botão "Estou orando" (o autor vê quem está orando) |
 | Discípulo | Próximo encontro do grupo (data, hora e local) na tela de hoje |
@@ -29,6 +30,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Resumo da semana: devocionais por dia, comparação com a semana anterior, dias feitos por discípulo e pedidos (ADR 0025) |
 | Líder | "Precisam de atenção": quem está há 3 dias ou mais sem devocional, com mensagem pronta no WhatsApp |
 | Líder | No computador, painel em duas colunas |
+| Líder | Acompanha a trilha de cada discípulo: etapa, lições concluídas e respostas |
 | Líder | Marca o próximo encontro do grupo e também pode orar pelos pedidos |
 | Líder | Responde reflexões e diz "Amém" |
 | Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
@@ -75,6 +77,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
+- Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
 - Cuidado (ADR 0026): `PUT /api/prayers/:id/praying`, `GET /api/meeting`, `PUT/DELETE /api/leader/meeting`.
 - Resumo da semana (ADR 0025): `GET /api/leader/summary` (líder).
 - Engajamento (ADR 0021): `GET /api/reading` (leitura do grupo), `PUT/DELETE /api/leader/reading`, `POST /api/leader/disciples/:id/notes` e `DELETE /api/leader/disciples/:id/notes/:noteId` (as anotações vêm em `GET /api/leader/disciples/:id`).
@@ -101,6 +104,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
+| `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |
 | `tests/notifications.test.ts` | Avisos de cuidado: quem recebe, quando não repete, sem texto privado e sem quebrar a ação |
 | `tests/care.test.ts` | "Estou orando" (quem pode, IDOR, 422) e próximo encontro (datas, outro grupo, 403) |
 | `tests/session-version.test.ts` | Trocar ou redefinir a senha derruba as sessões abertas |

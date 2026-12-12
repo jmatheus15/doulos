@@ -82,6 +82,11 @@ for (const [name, email, days] of disciples) {
     ]);
   }
   if (name === "Ana Clara") {
+    // Trilha (ADR 0028): as duas primeiras lições concluídas
+    await db.collection("lessonprogresses").insertMany([
+      { user: id, lesson: "quem-e-jesus", answer: "Jesus é o Filho de Deus que se aproximou de mim. É meu Salvador e amigo.", completedAt: new Date(Date.now() - 5 * 864e5), createdAt: now, updatedAt: now },
+      { user: id, lesson: "a-graca-que-salva", answer: "Me tira o peso de tentar ser boa o suficiente. Posso descansar no que Jesus fez.", completedAt: new Date(Date.now() - 2 * 864e5), createdAt: now, updatedAt: now },
+    ]);
     await db.collection("notes").insertOne({
       leader, disciple: id, text: "Encontro no café: está ansiosa com as provas. Combinamos ler Filipenses 4 juntas.",
       createdAt: new Date(Date.now() - 3 * 864e5), updatedAt: now,

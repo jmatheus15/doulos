@@ -107,6 +107,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
+| `tests/group-tools-ui.test.tsx` | Histórico de presença e "dia X de Y" no cartão da leitura |
 | `tests/group-tools.test.ts` | Presença (IDOR, datas, limpeza) e plano de leitura (capítulo do dia, fim do plano, livros) |
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |

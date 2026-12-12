@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section } from "@/components/molecules/section-header";
+import { AttendanceHistory } from "@/components/organisms/attendance-history";
 import { Diary } from "@/components/organisms/diary";
 import { RemoveDiscipleButton } from "@/components/organisms/group-actions";
 import { LeaderNotes } from "@/components/organisms/leader-notes";
@@ -42,6 +43,10 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
 
           <Section id="ano" title="O ano de devocionais">
             <YearCalendar days={d.year} graceDays={d.streak.graceDays} />
+          </Section>
+
+          <Section id="encontros" title="Encontros">
+            <AttendanceHistory attendance={d.attendance} />
           </Section>
 
           <Section id="trilha" title="Trilha de discipulado">

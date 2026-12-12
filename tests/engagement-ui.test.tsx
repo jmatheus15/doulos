@@ -40,7 +40,7 @@ describe("calendário do ano", () => {
 describe("leitura do grupo", () => {
   it("passagem e recado maliciosos aparecem como texto (XSS)", () => {
     const payload = `<img src=x onerror="alert(1)">`;
-    const html = renderToStaticMarkup(<GroupReading reading={{ passage: payload, note: `<script>alert(1)</script>`, since: today }} />);
+    const html = renderToStaticMarkup(<GroupReading reading={{ passage: payload, note: `<script>alert(1)</script>`, since: today, plan: null }} />);
     expect(html).not.toMatch(/<img|<script/i);
     expect(html).toContain("&lt;img");
     expect(html).toContain("definida hoje");

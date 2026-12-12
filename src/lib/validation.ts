@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BOOK_NAMES, type Book } from "@/lib/bible";
 import { dayKey } from "@/lib/dates";
 import { ValidationError } from "@/lib/errors";
 
@@ -89,10 +90,14 @@ export const prayerSchema = z.object({
   visibility: z.enum(["group", "leader"], { error: "Escolha quem vê o pedido" }).default("leader"),
 });
 
-export const readingSchema = z.object({
-  passage: z.string({ error: "Informe a passagem" }).trim().min(2, "Informe a passagem").max(120, "Passagem muito longa"),
-  note: z.string({ error: "Recado inválido" }).trim().max(300, "Recado muito longo (máx. 300)").default(""),
-});
+/** Leitura do grupo: uma passagem livre ou um livro inteiro, um capítulo por dia (ADR 0021 e 0029). */
+export const readingSchema = z
+  .object({
+    passage: z.string({ error: "Informe a passagem" }).trim().min(2, "Informe a passagem").max(120, "Passagem muito longa").optional(),
+    book: z.enum(BOOK_NAMES as [Book, ...Book[]], { error: "Escolha um livro da Bíblia" }).optional(),
+    note: z.string({ error: "Recado inválido" }).trim().max(300, "Recado muito longo (máx. 300)").default(""),
+  })
+  .refine((d) => !!d.passage !== !!d.book, { message: "Informe a passagem ou escolha um livro", path: ["passage"] });
 
 export const noteSchema = z.object({
   text: z.string({ error: "Escreva a anotação" }).trim().min(1, "Escreva a anotação").max(2000, "Anotação muito longa (máx. 2000)"),
@@ -100,18 +105,27 @@ export const noteSchema = z.object({
 
 export const prayingSchema = z.object({ praying: z.boolean({ error: "Informe praying como true ou false" }) });
 
+// Data real no formato YYYY-MM-DD (2026-02-30 não passa)
+const isoDate = z
+  .string({ error: "Informe a data" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
+  .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Data inválida");
+
 export const meetingSchema = z.object({
-  date: z
-    .string({ error: "Informe a data" })
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
-    .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Data inválida")
-    .refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
+  date: isoDate.refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
   time: z.string({ error: "Informe o horário" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
   place: z.string({ error: "Informe o local" }).trim().min(2, "Informe o local").max(120, "Local muito longo"),
 });
 
 export const lessonAnswerSchema = z.object({
   answer: z.string({ error: "Responda a pergunta da lição" }).trim().min(3, "Responda a pergunta da lição").max(2000, "Resposta muito longa (máx. 2000)"),
+});
+
+export const attendanceSchema = z.object({
+  date: isoDate.refine((d) => d <= dayKey(), "A presença é marcada no dia do encontro ou depois"),
+  present: z
+    .array(z.string({ error: "Lista de presença inválida" }).regex(/^[a-f0-9]{24}$/, "Lista de presença inválida"), { error: "Lista de presença inválida" })
+    .max(200, "Lista de presença inválida"),
 });
 
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });

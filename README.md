@@ -32,6 +32,8 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | No computador, painel em duas colunas |
 | Líder | Acompanha a trilha de cada discípulo: etapa, lições concluídas e respostas |
 | Líder | Marca o próximo encontro do grupo e também pode orar pelos pedidos |
+| Líder | Marca a presença no encontro e vê o histórico de cada discípulo (ADR 0029) |
+| Líder | Plano de leitura: escolhe um livro e o grupo lê um capítulo por dia |
 | Líder | Responde reflexões e diz "Amém" |
 | Líder | Todos os pedidos de oração do grupo (`/lider/oracao`), inclusive os "só para você" |
 | Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, calendário do ano, reflexões e pedidos de oração |
@@ -77,6 +79,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
+- Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
 - Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
 - Cuidado (ADR 0026): `PUT /api/prayers/:id/praying`, `GET /api/meeting`, `PUT/DELETE /api/leader/meeting`.
 - Resumo da semana (ADR 0025): `GET /api/leader/summary` (líder).
@@ -104,6 +107,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
+| `tests/group-tools.test.ts` | Presença (IDOR, datas, limpeza) e plano de leitura (capítulo do dia, fim do plano, livros) |
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |
 | `tests/notifications.test.ts` | Avisos de cuidado: quem recebe, quando não repete, sem texto privado e sem quebrar a ação |

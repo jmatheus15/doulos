@@ -4,6 +4,7 @@ import { connectDB } from "@/lib/db";
 import { isValidObjectId } from "mongoose";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
+import { Attendance } from "@/models/Attendance";
 import { Devotional } from "@/models/Devotional";
 import { LessonProgress } from "@/models/LessonProgress";
 import { Note } from "@/models/Note";
@@ -147,6 +148,8 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     PushSubscription.deleteMany({ user: userId }),
     LessonProgress.deleteMany({ user: userId }),
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
+    Attendance.deleteMany({ leader: userId }),
+    Attendance.updateMany({ present: userId }, { $pull: { present: userId } }),
     Prayer.updateMany({ prayingBy: userId }, { $pull: { prayingBy: userId } }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),
   ]);
@@ -162,5 +165,6 @@ export async function joinGroup(userId: string, input: unknown): Promise<Account
   await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id } });
   // Trocou de grupo: as anotações do líder anterior sobre ele somem (ADR 0021)
   await Note.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
+  await Attendance.updateMany({ present: userId, leader: { $ne: leader._id } }, { $pull: { present: userId } });
   return getAccount(userId);
 }

@@ -43,8 +43,9 @@ export const profileSchema = z
   .object({
     name: name.optional(),
     emailReminders: z.boolean({ error: "Informe emailReminders como true ou false" }).optional(),
+    onboarded: z.literal(true, { error: "Informe onboarded como true" }).optional(), // boas-vindas vistas (ADR 0030)
   })
-  .refine((d) => d.name !== undefined || d.emailReminders !== undefined, { message: "Nada para alterar" });
+  .refine((d) => d.name !== undefined || d.emailReminders !== undefined || d.onboarded !== undefined, { message: "Nada para alterar" });
 
 export const forgotPasswordSchema = z.object({ email });
 

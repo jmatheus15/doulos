@@ -22,6 +22,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Discípulo | Próximo encontro do grupo (data, hora e local) na tela de hoje |
 | Discípulo | Vê a resposta e o "Amém" do líder em cada reflexão |
 | Todos | "Esqueci minha senha": link por e-mail, válido por 1 hora e uma vez só (ADR 0022) |
+| Todos | Boas-vindas no primeiro acesso e "Baixar meus dados" (diário, pedidos e trilha em texto ou JSON), ADR 0030 |
 | Todos | Instalar o Doulos como aplicativo no celular ou no computador (PWA) |
 | Discípulo | Lembrete diário às 20h por notificação e, se quiser, por e-mail |
 | Todos | Avisos no celular: resposta e amém do líder, alguém orando pelo seu pedido, pedido novo (para o líder) e véspera do encontro (ADR 0027) |
@@ -79,6 +80,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
 - Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
+- Meus dados (ADR 0030): `GET /api/me/export` (texto) ou `?format=json`; `PATCH /api/me { "onboarded": true }`.
 - Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
 - Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
 - Cuidado (ADR 0026): `PUT /api/prayers/:id/praying`, `GET /api/meeting`, `PUT/DELETE /api/leader/meeting`.
@@ -107,6 +109,8 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |
 | `tests/password-reset.test.ts` | Esqueci a senha: link, uso único, validade, limite de pedidos, falha do Gmail, envenenamento do Host, NoSQL |
 | `tests/care-ui.test.tsx` | Quem está orando (nomes para o autor, número para os outros) e o cartão do encontro |
+| `tests/export.test.ts` | Exportar meus dados: texto e JSON, só os dados de quem pede, sem cache, anotações do líder |
+| `tests/onboarding.test.ts` | Boas-vindas: conta nova vê uma vez, só aceita true |
 | `tests/group-tools-ui.test.tsx` | Histórico de presença e "dia X de Y" no cartão da leitura |
 | `tests/group-tools.test.ts` | Presença (IDOR, datas, limpeza) e plano de leitura (capítulo do dia, fim do plano, livros) |
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
@@ -147,6 +151,7 @@ Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionali
 | Senha em texto puro / vazamento do hash | bcrypt; campo `password` com `select: false` | `security.test.ts` |
 | XSS armazenado (`<script>`, `onerror`, `onload`) | React escapa; nada de `dangerouslySetInnerHTML` | `security-xss.test.tsx` |
 | Open redirect (`?callbackUrl=//evil.com`) | `safeCallback` aceita só caminhos internos | `security-xss.test.tsx` |
+| Exportação levando dados de outra pessoa ou ficando em cache | Consulta só pelo id da sessão; senha e tokens fora; `Cache-Control: no-store` | `export.test.ts` |
 | Vazamento de reflexão privada / pedido "só para o líder" | Conteúdo removido no servidor antes de chegar ao líder; mural filtra por `visibility: "group"` e pelo grupo | `reply-privacy.test.ts`, `prayer-visibility.test.ts` |
 | Anotações do líder lidas por outro líder ou pelo discípulo | Filtro por `{ leader, disciple }`, discípulo conferido no grupo; anotações apagadas quando a relação acaba | `engagement.test.ts` |
 | Líder respondendo discípulo de outro grupo (IDOR) | Resposta só se o devocional for de um discípulo do líder e não for privado | `reply-privacy.test.ts` |

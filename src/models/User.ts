@@ -19,6 +19,7 @@ const userSchema = new Schema(
     resetRequestedAt: { type: Date },
     // Sobe a cada troca de senha; JWT com versão diferente deixa de valer (ADR 0026)
     sessionVersion: { type: Number, default: 0 },
+    onboardedAt: { type: Date }, // viu as boas-vindas do primeiro acesso (ADR 0030)
     failedLogins: { type: Number, default: 0 },
     lockUntil: { type: Date },
   },

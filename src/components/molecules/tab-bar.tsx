@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, HandHeart, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, HandHeart, Route, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import { activeLink, type NavIcon, type NavLink } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-const icons: Record<NavIcon, LucideIcon> = { today: Sun, diary: BookOpen, prayer: HandHeart, account: UserRound, group: Users };
+const icons: Record<NavIcon, LucideIcon> = { today: Sun, diary: BookOpen, trail: Route, prayer: HandHeart, account: UserRound, group: Users };
 
 /** Navegação por abas no rodapé, só no celular (ADR 0024). No computador, a navegação fica no cabeçalho. */
 export function TabBar({ links }: { links: NavLink[] }) {

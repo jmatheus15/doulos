@@ -6,6 +6,7 @@ const navByRole: Record<"disciple" | "leader", NavLink[]> = {
   disciple: [
     { href: "/discipulo", label: "Hoje", icon: "today" },
     { href: "/discipulo/diario", label: "Diário", icon: "diary" },
+    { href: "/discipulo/trilha", label: "Trilha", icon: "trail" },
     { href: "/discipulo/oracao", label: "Oração", icon: "prayer" },
     { href: "/conta", label: "Conta", icon: "account" },
   ],

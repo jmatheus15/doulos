@@ -35,6 +35,20 @@ describe("quem está orando", () => {
   });
 });
 
+describe("atualizações no pedido (ADR 0031)", () => {
+  it("aparecem em ordem, como texto, com a data", () => {
+    const html = renderToStaticMarkup(
+      <PrayerItem
+        prayer={{ ...prayer([]), updates: [{ text: "Saiu da UTI!", createdAt: "2026-12-10T15:00:00.000Z" }, { text: "<b>Teve alta</b>", createdAt: "2026-12-12T15:00:00.000Z" }] }}
+      />,
+    );
+    expect(html).toContain('aria-label="Atualizações do pedido"');
+    expect(html.indexOf("Saiu da UTI!")).toBeLessThan(html.indexOf("Teve alta"));
+    expect(html).toContain("&lt;b&gt;Teve alta");
+    expect(html).toContain("10/12/2026");
+  });
+});
+
 describe("próximo encontro", () => {
   const today = dayKey();
 

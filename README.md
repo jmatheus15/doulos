@@ -106,6 +106,13 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+
+```bash
+npx playwright install chromium   # só na primeira vez
+npm run e2e
+```
+
 | Arquivo | Cobre |
 | --- | --- |
 | `tests/dates.test.ts` | Cálculo da streak com folga semanal, marcos, calendário do ano, fuso de Brasília, versículo do dia |

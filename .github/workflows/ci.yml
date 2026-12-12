@@ -28,3 +28,33 @@ jobs:
       # Os testes sobem o próprio MongoDB em memória; nenhum segredo é necessário
       - run: npm test
       - run: npm run build
+
+  # Testes de ponta a ponta (ADR 0032): um Chromium de verdade usa o build de produção,
+  # com o MongoDB em memória e os dados de demonstração. Também é portão da main.
+  e2e:
+    name: Testes de ponta a ponta
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - name: Variáveis só de teste (banco local, nenhum segredo de produção)
+        run: |
+          cat > .env.local <<'EOF'
+          MONGODB_URI="mongodb://127.0.0.1:27999/doulos"
+          NEXTAUTH_SECRET="segredo-so-para-os-testes-de-ponta-a-ponta"
+          NEXTAUTH_URL="http://localhost:3000"
+          EOF
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: relatorio-playwright
+          path: playwright-report
+          retention-days: 7

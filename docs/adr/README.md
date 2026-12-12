@@ -35,3 +35,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0029 | [Presença nos encontros e plano de leitura por capítulos](0029-presenca-nos-encontros-e-plano-de-leitura-por-capitulos.md) | Aceito |
 | 0030 | [Exportar meus dados e boas-vindas do primeiro acesso](0030-exportar-meus-dados-e-boas-vindas-do-primeiro-acesso.md) | Aceito |
 | 0031 | [Atualizações no pedido de oração](0031-atualizacoes-no-pedido-de-oracao.md) | Aceito |
+| 0032 | [Testes de ponta a ponta com Playwright na CI](0032-testes-de-ponta-a-ponta-com-playwright-na-ci.md) | Aceito |

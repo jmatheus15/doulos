@@ -6,6 +6,7 @@ const attendanceSchema = new Schema(
     leader: { type: Types.ObjectId, ref: "User", required: true },
     date: { type: String, required: true }, // YYYY-MM-DD do encontro
     present: [{ type: Types.ObjectId, ref: "User" }],
+    summary: { type: String, default: "" }, // o que o grupo estudou e decidiu no encontro (ADR 0045)
   },
   { timestamps: true },
 );

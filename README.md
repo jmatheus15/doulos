@@ -43,6 +43,13 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Anotações privadas sobre cada discípulo (encontros, motivos de oração); o discípulo nunca vê |
 | Líder | Relatório do mês: devocionais, presença, pedidos e lições por discípulo, com planilha e impressão (ADR 0034) |
 | Líder | Editor da trilha: adapta o texto e a pergunta das lições e cria lições novas só para o grupo (ADR 0033) |
+| Líder | Painel Hoje: caixa "Para responder" com reflexões, pedidos e lições novas, respondendo ali mesmo (ADR 0041) |
+| Líder | Motivos de cuidado com o porquê (sumiu, faltou aos encontros, não começou, pedido sem notícia) e mensagem de WhatsApp para cada um (ADR 0042) |
+| Discípulo | "Quero conversar": avisa o líder com um toque, com recado opcional (ADR 0042) |
+| Líder | Próximo passo com data nas anotações e aniversários do grupo (ADR 0043) |
+| Líder | Jornada do discípulo (etapas com data) e linha do tempo da caminhada (ADR 0044) |
+| Líder | Pauta do encontro gerada, registro do que foi estudado e reflexões destacadas (ADR 0045) |
+| Líder | Resumo de domingo por notificação e e-mail (ADR 0046) |
 | Todos | Modo escuro: segue o tema do celular ou fica fixo em claro/escuro (ADR 0036) |
 | Todos | Letra grande em Minha conta → Aparência, por aparelho (ADR 0039) |
 | Todos | Rascunho automático: a reflexão e a resposta da lição voltam se a internet cair ou o app fechar (ADR 0037) |
@@ -92,6 +99,12 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Relatório do mês (ADR 0034): `GET /api/leader/report?month=AAAA-MM`, ou `&format=csv` para a planilha.
 - Editor da trilha (ADR 0033): `GET /api/leader/trail`, `POST /api/leader/trail/lessons`, `PUT/DELETE /api/leader/trail/lessons/:slug`.
 - Erros (ADR 0035): `POST /api/errors` (a tela de erro do navegador, com login).
+- Painel Hoje (ADR 0041 a 0043): `GET /api/leader/today`; `PUT /api/leader/inbox/seen { kind, id }` ou `{ "all": true }`.
+- Quero conversar (ADR 0042): `PUT/DELETE /api/me/talk-request { note }` (discípulo); `DELETE /api/leader/disciples/:id/talk-request` (líder).
+- Próximo passo (ADR 0043): `POST /api/leader/disciples/:id/notes { text, followUpOn }`; `PATCH .../notes/:noteId { done }`. Aniversário: `PATCH /api/me { birthDate }`.
+- Jornada (ADR 0044): `PUT /api/leader/disciples/:id/journey { step, date }`.
+- Encontro (ADR 0045): `GET /api/leader/agenda`; `PUT /api/devotionals/:id/highlight { highlight }`; `PUT /api/leader/attendance { date, present, summary }`.
+- Tendência do grupo (ADR 0047): `GET /api/leader/trend`.
 - Meus dados (ADR 0030): `GET /api/me/export` (texto) ou `?format=json`; `PATCH /api/me { "onboarded": true }`.
 - Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
 - Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
@@ -135,6 +148,8 @@ npm run e2e
 | `tests/group-tools.test.ts` | Presença (IDOR, datas, limpeza) e plano de leitura (capítulo do dia, fim do plano, livros) |
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail-editor.test.ts` | Editor da trilha: adaptar e voltar ao original, lição nova, limite, IDOR entre líderes, 401/403/404/422 |
+| `tests/leader-care.test.ts` | Caixa Para responder (entra, sai, volta, 14 dias, privado nunca), motivos de cuidado, Quero conversar sem recado na notificação, aniversários (29/02), próximos passos, jornada, pauta, tendência, resumo de domingo e pedido antigo sem listas |
+| `tests/leader-care-security.test.ts` | 401, 403, 404 de outro grupo e 422 (NoSQL) nas 9 rotas novas do acompanhamento |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
 | `tests/usability-ui.test.tsx` | Desfazer (cancela o DELETE, confirma uma vez só, keepalive), rascunhos apagados ao sair, letra grande (cookie, classe, rem) e grupo de rádio do tema |
 | `tests/report-theme-ui.test.tsx` | Relatório na tela (XSS, porcentagens), modo escuro (cookie, classe, CSS), parágrafos da lição e largura da página no celular |

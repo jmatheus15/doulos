@@ -99,7 +99,8 @@ export async function setPrayerAnswered(userId: string, id: unknown, input: unkn
   await connectDB();
   const before = await Prayer.findOneAndUpdate(
     { _id: id, user: userId },
-    answered ? { $set: { answered, answeredAt: new Date() } } : { $set: { answered }, $unset: { answeredAt: 1 } },
+    // "Deus respondeu" volta para a caixa do líder (ADR 0041)
+    answered ? { $set: { answered, answeredAt: new Date(), leaderSeen: false } } : { $set: { answered }, $unset: { answeredAt: 1 } },
     { returnDocument: "before" },
   ).lean<Lean>();
   if (!before) throw notFound();
@@ -128,7 +129,9 @@ export async function setPraying(userId: string, id: unknown, input: unknown): P
   const group = me?.role === "leader" ? userId : me?.leader && String(me.leader);
   const allowed = author && group && String(author.leader) === group && (me?.role === "leader" || prayer.visibility === "group");
   if (!allowed) throw notFound();
-  const before = await Prayer.findByIdAndUpdate(id, praying ? { $addToSet: { prayingBy: userId } } : { $pull: { prayingBy: userId } }, {
+  // O líder orando já viu o pedido: sai da caixa "Para responder" (ADR 0041)
+  const seen = praying && me?.role === "leader" ? { $set: { leaderSeen: true } } : {};
+  const before = await Prayer.findByIdAndUpdate(id, praying ? { $addToSet: { prayingBy: userId }, ...seen } : { $pull: { prayingBy: userId } }, {
     returnDocument: "before",
   }).lean();
   const ids = (before?.prayingBy ?? []).map(String);
@@ -162,7 +165,7 @@ export async function addPrayerUpdate(userId: string, id: unknown, input: unknow
   await connectDB();
   const doc = await Prayer.findOneAndUpdate(
     { _id: id, user: userId, [`updates.${MAX_PRAYER_UPDATES - 1}`]: { $exists: false } },
-    { $push: { updates: { text, createdAt: new Date() } } },
+    { $push: { updates: { text, createdAt: new Date() } }, $set: { leaderSeen: false } }, // novidade para o líder (ADR 0041)
     { returnDocument: "after" },
   ).lean<Lean>();
   if (!doc) {

@@ -20,6 +20,11 @@ const userSchema = new Schema(
     // Sobe a cada troca de senha; JWT com versão diferente deixa de valer (ADR 0026)
     sessionVersion: { type: Number, default: 0 },
     onboardedAt: { type: Date }, // viu as boas-vindas do primeiro acesso (ADR 0030)
+    birthDate: { type: String }, // YYYY-MM-DD, opcional; só o líder vê (ADR 0043)
+    // "Quero conversar": o discípulo pede uma conversa ao líder (ADR 0042)
+    talkRequest: { type: { _id: false, at: { type: Date, required: true }, note: { type: String, default: "" } }, default: undefined },
+    // Jornada do discípulo marcada pelo líder: etapa e data (ADR 0044)
+    journey: { type: [{ _id: false, step: { type: String, required: true }, date: { type: String, required: true } }], default: undefined },
     failedLogins: { type: Number, default: 0 },
     lockUntil: { type: Date },
   },

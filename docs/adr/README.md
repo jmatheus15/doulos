@@ -44,3 +44,9 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0038 | [Avisos curtos com "Desfazer"](0038-avisos-curtos-com-desfazer.md) | Aceito |
 | 0039 | [Tamanho da letra por aparelho](0039-tamanho-da-letra-por-aparelho.md) | Aceito |
 | 0040 | [Revisão automática de acessibilidade](0040-revisao-automatica-de-acessibilidade.md) | Aceito |
+| 0041 | [Caixa "Para responder" do líder](0041-caixa-para-responder-do-lider.md) | Aceito |
+| 0042 | [Motivos de cuidado e "Quero conversar"](0042-motivos-de-cuidado-e-quero-conversar.md) | Aceito |
+| 0043 | [Próximos passos e aniversários](0043-proximos-passos-e-aniversarios.md) | Aceito |
+| 0044 | [Jornada e linha do tempo do discípulo](0044-jornada-e-linha-do-tempo-do-discipulo.md) | Aceito |
+| 0045 | [Pauta e registro do encontro](0045-pauta-e-registro-do-encontro.md) | Aceito |
+| 0046 | [Resumo de domingo para o líder](0046-resumo-de-domingo-para-o-lider.md) | Aceito |

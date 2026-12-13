@@ -1,6 +1,7 @@
 import { connectDB } from "@/lib/db";
 import { dayKey } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
+import { journeyLabel } from "@/lib/journey";
 import { groupTrail } from "@/lib/services/trail";
 import { Devotional } from "@/models/Devotional";
 import { LessonProgress } from "@/models/LessonProgress";
@@ -11,7 +12,7 @@ import { User } from "@/models/User";
 /** Tudo o que a pessoa escreveu no Doulos (ADR 0030): direito de acesso e portabilidade da LGPD. */
 export async function collectMyData(userId: string) {
   await connectDB();
-  const user = await User.findById(userId).select("name email role createdAt leader").lean();
+  const user = await User.findById(userId).select("name email role createdAt leader birthDate journey").lean();
   if (!user) throw new NotFoundError("Conta não encontrada");
   const [devotionals, prayers, lessons, notes, trail] = await Promise.all([
     Devotional.find({ user: userId }).sort({ date: 1 }).select("date passage reflection private reply amen").lean(),
@@ -22,7 +23,9 @@ export async function collectMyData(userId: string) {
   ]);
   return {
     exportedAt: new Date().toISOString(),
-    account: { name: user.name, email: user.email, role: user.role, createdAt: user.createdAt?.toISOString() ?? null },
+    account: { name: user.name, email: user.email, role: user.role, createdAt: user.createdAt?.toISOString() ?? null, birthDate: user.birthDate ?? null },
+    // Etapas marcadas pelo líder (ADR 0044): são sobre a pessoa, então saem com os dados dela
+    journey: (user.journey ?? []).map((j) => ({ step: journeyLabel(j.step), date: j.date })),
     devotionals: devotionals.map((d) => ({ date: d.date, passage: d.passage ?? "", reflection: d.reflection, private: !!d.private, leaderReply: d.reply ?? "", leaderAmen: !!d.amen })),
     prayers: prayers.map((p) => ({
       text: p.text,
@@ -36,7 +39,7 @@ export async function collectMyData(userId: string) {
       const lesson = trail.lessons.find((t) => t.slug === l.lesson); // lição nova que o líder tirou da trilha: sem título
       return { lesson: lesson?.title ?? "Lição removida da trilha", stage: lesson?.stage.title ?? "", question: lesson?.question ?? "", answer: l.answer, completedAt: l.completedAt.toISOString() };
     }),
-    notes: notes.map((n) => ({ disciple: n.disciple?.name ?? "", text: n.text, createdAt: n.createdAt.toISOString() })),
+    notes: notes.map((n) => ({ disciple: n.disciple?.name ?? "", text: n.text, createdAt: n.createdAt.toISOString(), followUpOn: n.followUpOn ?? null })),
   };
 }
 
@@ -47,6 +50,8 @@ const longDate = (iso: string) => new Date(iso.length === 10 ? `${iso}T12:00:00Z
 /** Versão para ler: texto simples, abre em qualquer celular ou editor. */
 export function toText(d: MyData) {
   const out = [`# Meus dados no Doulos`, ``, `Exportado em ${longDate(d.exportedAt)}.`, ``, `- Nome: ${d.account.name}`, `- E-mail: ${d.account.email}`, ``];
+  if (d.account.birthDate) out.splice(-1, 0, `- Data de nascimento: ${longDate(d.account.birthDate)}`);
+  if (d.journey.length) out.push(`## Minha jornada`, ``, ...d.journey.map((j) => `- ${longDate(j.date)}: ${j.step}`), ``);
   out.push(`## Diário (${d.devotionals.length} ${d.devotionals.length === 1 ? "devocional" : "devocionais"})`, ``);
   for (const v of d.devotionals) {
     out.push(`### ${longDate(v.date)}${v.passage ? `, ${v.passage}` : ""}`, ``, v.reflection, ``);

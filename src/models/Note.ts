@@ -6,6 +6,8 @@ const noteSchema = new Schema(
     leader: { type: Types.ObjectId, ref: "User", required: true },
     disciple: { type: Types.ObjectId, ref: "User", required: true },
     text: { type: String, required: true },
+    followUpOn: { type: String }, // YYYY-MM-DD: "voltar a falar" nesse dia (ADR 0043)
+    doneAt: { type: Date }, // o próximo passo foi feito
   },
   { timestamps: true },
 );

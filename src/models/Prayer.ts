@@ -11,6 +11,7 @@ const prayerSchema = new Schema(
     updates: [{ _id: false, text: { type: String, required: true }, createdAt: { type: Date, required: true } }], // quando foi marcado "Deus respondeu" (resumo da semana, ADR 0025)
     // "leader": só o líder vê; "group": aparece no mural do grupo. Pedidos antigos sem o campo contam como "leader".
     visibility: { type: String, enum: ["group", "leader"], default: "leader" },
+    leaderSeen: { type: Boolean, default: false }, // saiu da caixa "Para responder"; volta com atualização ou resposta (ADR 0041)
   },
   { timestamps: true },
 );

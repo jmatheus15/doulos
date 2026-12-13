@@ -14,6 +14,13 @@ export interface AccountDTO extends SessionUser {
   leaderName: string | null; // discípulo: nome do líder do grupo (null = sem grupo)
   emailReminders: boolean; // lembrete diário também por e-mail
   onboarded: boolean; // já viu as boas-vindas do primeiro acesso (ADR 0030)
+  birthDate: string | null; // YYYY-MM-DD (ADR 0043)
+  talkRequest: TalkRequest | null; // discípulo: pediu para conversar com o líder (ADR 0042)
+}
+
+export interface TalkRequest {
+  at: string; // ISO
+  note: string;
 }
 
 export interface DevotionalDTO {
@@ -24,6 +31,7 @@ export interface DevotionalDTO {
   private: boolean;
   reply: string;
   amen: boolean;
+  highlight?: boolean; // só na visão do líder: destacado para a pauta do encontro (ADR 0045)
 }
 
 export interface StreakInfo {
@@ -63,6 +71,7 @@ export interface DiscipleSummary {
   doneToday: boolean;
   streak: number;
   lastDate: string | null;
+  week: boolean[]; // últimos 7 dias, do mais antigo para hoje (cartão do discípulo, ADR 0047)
 }
 
 export interface DiscipleOverview {
@@ -80,6 +89,17 @@ export interface DiscipleDetail extends DiscipleOverview {
   notes: NoteDTO[]; // anotações privadas do líder (ADR 0021)
   trail: TrailProgress; // trilha de discipulado (ADR 0028)
   attendance: { date: string; present: boolean }[]; // últimos encontros com presença marcada (ADR 0029)
+  birthDate: string | null;
+  talkRequest: TalkRequest | null;
+  journey: { step: string; date: string }[]; // etapas marcadas pelo líder (ADR 0044)
+  timeline: TimelineItem[]; // linha do tempo da caminhada, da mais recente para a mais antiga
+}
+
+/** Um marco na linha do tempo do discípulo (ADR 0044). */
+export interface TimelineItem {
+  date: string; // YYYY-MM-DD
+  kind: "joined" | "first_devotional" | "journey" | "lesson" | "prayer_answered";
+  text: string;
 }
 
 /** Anotação privada do líder sobre um discípulo. O discípulo nunca vê. */
@@ -87,6 +107,68 @@ export interface NoteDTO {
   id: string;
   text: string;
   createdAt: string;
+  followUpOn: string | null; // próximo passo: voltar a falar nesse dia (ADR 0043)
+  done: boolean;
+}
+
+/** Caixa "Para responder" do líder (ADR 0041): o que chegou e ainda não foi visto. */
+export type InboxItem = { id: string; discipleId: string; discipleName: string; at: string } & (
+  | { kind: "devotional"; date: string; passage: string; reflection: string; highlight: boolean }
+  | { kind: "prayer"; text: string; visibility: PrayerVisibility; answered: boolean; update: string | null; prayingByMe: boolean }
+  | { kind: "lesson"; slug: string; title: string; answer: string }
+);
+
+/** Motivo para o líder cuidar de alguém hoje (ADR 0042), do mais urgente para o menos. */
+export type CareReason =
+  | { kind: "talk"; note: string; since: string } // pediu para conversar (ISO)
+  | { kind: "missing"; days: number; streak: number } // dias sem devocional; streak = sequência que tinha
+  | { kind: "new"; days: number } // entrou há `days` dias e ainda não fez nenhum
+  | { kind: "absent"; meetings: number } // faltou aos últimos encontros
+  | { kind: "prayer"; days: number; text: string }; // pedido aberto sem notícia há `days` dias
+
+export interface CareAlert {
+  id: string;
+  name: string;
+  reasons: CareReason[];
+}
+
+export interface Birthday {
+  id: string;
+  name: string;
+  date: string; // próximo aniversário (YYYY-MM-DD)
+  inDays: number; // 0 = hoje
+}
+
+export interface FollowUp {
+  noteId: string;
+  discipleId: string;
+  name: string;
+  text: string;
+  followUpOn: string;
+}
+
+/** Painel "Hoje" do líder (ADR 0047): só o que pede ação. */
+export interface LeaderToday {
+  alerts: CareAlert[];
+  inbox: InboxItem[];
+  followUps: FollowUp[]; // vencidos ou para os próximos 7 dias
+  birthdays: Birthday[]; // próximos 14 dias
+}
+
+/** Constância e presença do grupo nas últimas semanas (ADR 0047). */
+export interface GroupTrend {
+  weeks: { start: string; end: string; constancy: number; attendance: number | null }[]; // 0 a 1; null = sem encontro marcado
+}
+
+/** Pauta do próximo encontro (ADR 0045), só para o líder. */
+export interface MeetingAgenda {
+  meeting: GroupMeeting | null;
+  last: { date: string; summary: string; absent: string[] } | null; // o encontro anterior, para dar continuidade
+  groupPrayers: GroupPrayerDTO[]; // abertos e compartilhados com o grupo: dá para orar juntos
+  leaderPrayers: GroupPrayerDTO[]; // abertos "só para o líder": para orar, não para ler no grupo
+  highlights: { id: string; name: string; date: string; passage: string; reflection: string }[];
+  lessons: { title: string; names: string[] }[]; // concluídas nos últimos 7 dias
+  birthdays: Birthday[];
 }
 
 /** Leitura do grupo definida pelo líder (ADR 0021). */
@@ -156,6 +238,7 @@ export interface TrailProgress {
 /** Encontro que já chegou e pode ter a presença marcada (ADR 0029). */
 export interface AttendanceMeeting extends GroupMeeting {
   present: string[]; // ids dos discípulos presentes
+  summary: string; // o que o grupo estudou e decidiu (ADR 0045)
 }
 
 /** Relatório do mês do grupo (ADR 0034). Só conta os discípulos que estão no grupo hoje. */

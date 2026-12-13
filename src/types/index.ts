@@ -13,9 +13,11 @@ export interface AccountDTO extends SessionUser {
   inviteCode: string | null; // líder
   leaderName: string | null; // discípulo: nome do líder do grupo (null = sem grupo)
   emailReminders: boolean; // lembrete diário também por e-mail
+  reminderHour: number; // hora do lembrete em Brasília (ADR 0053)
   onboarded: boolean; // já viu as boas-vindas do primeiro acesso (ADR 0030)
   birthDate: string | null; // YYYY-MM-DD (ADR 0043)
   talkRequest: TalkRequest | null; // discípulo: pediu para conversar com o líder (ADR 0042)
+  journey: { step: string; date: string }[]; // etapas marcadas pelo líder (ADR 0044 e 0054)
 }
 
 export interface TalkRequest {
@@ -193,6 +195,7 @@ export interface GroupTrend {
 /** Pauta do próximo encontro (ADR 0045), só para o líder. */
 export interface MeetingAgenda {
   meeting: GroupMeeting | null;
+  rsvp: RsvpSummary | null; // quem vai ao próximo encontro (ADR 0052)
   last: { date: string; summary: string; absent: string[] } | null; // o encontro anterior, para dar continuidade
   groupPrayers: GroupPrayerDTO[]; // abertos e compartilhados com o grupo: dá para orar juntos
   leaderPrayers: GroupPrayerDTO[]; // abertos "só para o líder": para orar, não para ler no grupo
@@ -226,6 +229,14 @@ export interface GroupMeeting {
   time: string; // HH:MM
   place: string;
   title?: string; // nome do encontro fixo ("Célula"); vazio ou ausente no avulso
+}
+
+/** Respostas ao "Vou" do encontro (ADR 0052): nomes dos discípulos que estão no grupo hoje. */
+export interface RsvpSummary {
+  date: string;
+  going: string[];
+  notGoing: string[];
+  pending: string[];
 }
 
 /** Encontro fixo da semana (ADR 0049). */
@@ -291,6 +302,7 @@ export interface TrailProgress {
 export interface AttendanceMeeting extends GroupMeeting {
   present: string[]; // ids dos discípulos presentes
   summary: string; // o que o grupo estudou e decidiu (ADR 0045)
+  visitors: { id: string; name: string; present: boolean }[]; // visitantes acompanhados e os que vieram neste dia (ADR 0051)
 }
 
 /** Relatório do mês do grupo (ADR 0034). Só conta os discípulos que estão no grupo hoje. */

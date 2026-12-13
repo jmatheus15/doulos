@@ -12,6 +12,7 @@ import { newInviteCode } from "@/lib/services/users";
 import { Devotional } from "@/models/Devotional";
 import { Attendance } from "@/models/Attendance";
 import { Note } from "@/models/Note";
+import { Rsvp } from "@/models/Rsvp";
 import { User } from "@/models/User";
 import { Visit } from "@/models/Visit";
 import type { DiscipleDetail, DiscipleSummary } from "@/types";
@@ -90,6 +91,7 @@ export async function removeDisciple(leaderId: string, discipleId: unknown): Pro
   if (res.matchedCount !== 1) throw new NotFoundError("Discípulo não encontrado");
   await Note.deleteMany({ leader: leaderId, disciple: String(discipleId) });
   await Visit.deleteMany({ leader: leaderId, disciple: String(discipleId) });
+  await Rsvp.deleteMany({ leader: leaderId, user: String(discipleId) });
   await Attendance.updateMany({ leader: leaderId }, { $pull: { present: String(discipleId) } });
 }
 

@@ -3,11 +3,13 @@ import { connectDB } from "@/lib/db";
 import { addDays, dayKey, formatLongDay } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { mailConfigured, sendMail, siteUrl } from "@/lib/mail";
+import { DEFAULT_REMINDER_HOUR } from "@/lib/reminder-hours";
 import { getLeaderToday, upcomingBirthdays } from "@/lib/services/leader-today";
 import { meetingDays, nextMeeting, weekdayOf } from "@/lib/services/meeting";
 import { notify, pushConfigured, sendPush } from "@/lib/services/notify";
 import { parse, pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
+import { CronLock } from "@/models/CronLock";
 import { PushSubscription } from "@/models/PushSubscription";
 import { User } from "@/models/User";
 import type { GroupMeeting, LeaderToday } from "@/types";
@@ -33,28 +35,60 @@ export const REMINDER = {
   url: "/discipulo",
 };
 
+const hourFormat = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hourCycle: "h23", timeZone: "America/Sao_Paulo" });
+
+/** Hora cheia em Brasília (0 a 23). */
+export const brasiliaHour = (d = new Date()) => Number(hourFormat.format(d));
+
+/** Tarefa que roda uma vez por dia, mesmo que o cron dispare duas vezes (ADR 0053). */
+async function once(task: string, day: string): Promise<boolean> {
+  try {
+    await CronLock.create({ _id: `${task}:${day}` });
+    return true;
+  } catch (error) {
+    if ((error as { code?: number }).code === 11000) return false;
+    throw error;
+  }
+}
+
 /**
- * Chamado pelo cron da Vercel às 20h de Brasília: avisa os discípulos que ainda não fizeram o devocional hoje,
- * por notificação (ADR 0019) e, para quem pediu, por e-mail (ADR 0022). Cada canal só roda se estiver configurado.
+ * Chamado de hora em hora, das 6h às 22h de Brasília, por crons diários da Vercel (ADR 0053). Avisa os discípulos que
+ * ainda não fizeram o devocional hoje e cuja hora do lembrete já chegou (sem hora escolhida, 20h), por notificação
+ * (ADR 0019) e, para quem pediu, por e-mail (ADR 0022). Cada pessoa recebe no máximo um lembrete por dia: o cron da
+ * Vercel dispara em algum momento da hora e pode atrasar, então quem ficou para trás é avisado na hora seguinte.
+ * A partir das 20h, uma vez por dia: véspera do encontro e resumo do líder.
  */
-export async function sendDailyReminders() {
+export async function sendDailyReminders(now = new Date()) {
   const push = pushConfigured();
   const mail = mailConfigured();
   if (!push && !mail) throw new AppError("Nenhum canal de lembrete configurado", 503, "reminders_not_configured");
 
   await connectDB();
-  const doneToday = await Devotional.distinct("user", { date: dayKey() });
-  const pending = await User.find({ role: "disciple", _id: { $nin: doneToday } }).distinct("_id");
+  const today = dayKey(now);
+  const hour = brasiliaHour(now);
+  const doneToday = await Devotional.distinct("user", { date: today });
+  const due = await User.find({
+    role: "disciple",
+    _id: { $nin: doneToday },
+    remindedOn: { $ne: today },
+    $or: [{ reminderHour: { $lte: hour } }, ...(hour >= DEFAULT_REMINDER_HOUR ? [{ reminderHour: { $exists: false } }] : [])],
+  }).distinct("_id");
+  // Marca antes de enviar: dois disparos ao mesmo tempo não lembram a mesma pessoa duas vezes
+  const pending: Types.ObjectId[] = [];
+  for (const id of due) if ((await User.updateOne({ _id: id, remindedOn: { $ne: today } }, { $set: { remindedOn: today } })).modifiedCount) pending.push(id);
+
+  const evening = hour >= DEFAULT_REMINDER_HOUR && (await once("evening", today));
   return {
+    hour,
     pending: pending.length,
     ...(push ? await pushReminders(pending) : {}),
     ...(mail ? await emailReminders(pending) : {}),
-    ...(push ? await meetingReminders() : {}),
-    ...(await leaderDigests({ push, mail })),
+    ...(evening && push ? await meetingReminders(today) : {}),
+    ...(evening ? await leaderDigests({ push, mail }, today) : {}),
   };
 }
 
-/** Véspera do encontro (ADR 0027 e 0049): avisa o grupo inteiro, líder incluído. Roda no mesmo cron das 20h. */
+/** Véspera do encontro (ADR 0027 e 0049): avisa o grupo inteiro, líder incluído. Roda uma vez, a partir das 20h. */
 export async function meetingReminders(today = dayKey()) {
   const tomorrow = addDays(today, 1);
   const leaders = await User.find({ role: "leader", $or: [{ "meeting.date": tomorrow }, { "schedule.weekday": weekdayOf(tomorrow) }] })

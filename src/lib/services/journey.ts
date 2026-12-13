@@ -3,6 +3,7 @@ import { connectDB } from "@/lib/db";
 import { dayKey } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { JOURNEY_STEPS, journeyLabel } from "@/lib/journey";
+import { notify } from "@/lib/services/notify";
 import { groupTrail } from "@/lib/services/trail";
 import { journeySchema, parse } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
@@ -23,10 +24,13 @@ export async function setJourneyStep(leaderId: string, discipleId: unknown, inpu
   await connectDB();
   const disciple = await User.findOne({ _id: discipleId, leader: leaderId, role: "disciple" }).select("journey").lean();
   if (!disciple) throw new NotFoundError("Discípulo não encontrado");
+  const isNew = !(disciple.journey ?? []).some((j) => j.step === step);
   const journey = (disciple.journey ?? []).filter((j) => j.step !== step).map((j) => ({ step: j.step, date: j.date }));
   if (date) journey.push({ step, date });
   journey.sort((a, b) => order(a.step) - order(b.step));
   await User.updateOne({ _id: discipleId }, { $set: { journey } });
+  // Etapa nova: o discípulo fica sabendo (ADR 0054). Corrigir a data não avisa de novo
+  if (date && isNew) await notify([String(discipleId)], { title: "Uma nova etapa na sua jornada", body: `${journeyLabel(step)}. Que alegria caminhar com você!`, url: "/discipulo/trilha" });
   return journey;
 }
 

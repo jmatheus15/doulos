@@ -213,7 +213,7 @@ describe("painel do líder", () => {
 describe("erros internos", () => {
   it("500 genérico, sem vazar a mensagem do erro", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    const res = errorResponse(new Error("MongoServerError: senha do banco xyz"));
+    const res = await errorResponse(new Error("MongoServerError: senha do banco xyz"));
     expect(res.status).toBe(500);
     expect(await res.text()).not.toContain("xyz");
   });

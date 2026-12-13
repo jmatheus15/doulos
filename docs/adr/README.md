@@ -36,3 +36,6 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0030 | [Exportar meus dados e boas-vindas do primeiro acesso](0030-exportar-meus-dados-e-boas-vindas-do-primeiro-acesso.md) | Aceito |
 | 0031 | [Atualizações no pedido de oração](0031-atualizacoes-no-pedido-de-oracao.md) | Aceito |
 | 0032 | [Testes de ponta a ponta com Playwright na CI](0032-testes-de-ponta-a-ponta-com-playwright-na-ci.md) | Aceito |
+| 0033 | [Editor da trilha pelo líder](0033-editor-da-trilha-pelo-lider.md) | Aceito |
+| 0034 | [Relatório do mês do grupo](0034-relatorio-do-mes-do-grupo.md) | Aceito |
+| 0035 | [Monitoramento de erros com aviso por e-mail](0035-monitoramento-de-erros-com-aviso-por-e-mail.md) | Aceito |

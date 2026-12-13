@@ -123,6 +123,16 @@ export interface TrailDTO {
   next: string | null; // primeira lição ainda não concluída
 }
 
+/** A trilha do grupo como o líder a edita (ADR 0033). */
+export interface TrailEditorDTO {
+  stages: {
+    id: string;
+    title: string;
+    description: string;
+    lessons: { slug: string; title: string; passage: string; text: string[]; question: string; custom: boolean; edited: boolean }[];
+  }[];
+}
+
 export interface LessonDTO {
   slug: string;
   title: string;
@@ -146,4 +156,16 @@ export interface TrailProgress {
 /** Encontro que já chegou e pode ter a presença marcada (ADR 0029). */
 export interface AttendanceMeeting extends GroupMeeting {
   present: string[]; // ids dos discípulos presentes
+}
+
+/** Relatório do mês do grupo (ADR 0034). Só conta os discípulos que estão no grupo hoje. */
+export interface MonthlyReport {
+  month: string; // YYYY-MM
+  label: string; // "dezembro de 2026"
+  days: number; // dias contados: o mês inteiro, ou até hoje no mês atual
+  meetings: number; // encontros com presença marcada
+  totals: { devotionals: number; attended: number; prayersOpened: number; prayersAnswered: number; lessons: number };
+  disciples: { id: string; name: string; devotionals: number; attended: number; prayersOpened: number; prayersAnswered: number; lessons: number }[];
+  prev: string | null; // mês anterior (até o mês em que o líder entrou)
+  next: string | null; // mês seguinte (até o atual)
 }

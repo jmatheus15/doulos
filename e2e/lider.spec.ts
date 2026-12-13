@@ -13,7 +13,8 @@ test("líder: quem precisa de atenção, encontro de hoje, presença e plano de 
   // Encontro hoje (marcado na aba Grupo) libera a lista de presença e o registro em Hoje
   const today = await page.evaluate(() => new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date()));
   await page.getByRole("link", { name: "Grupo", exact: true }).click();
-  await page.locator("#meeting-date").fill(today);
+  await page.locator("#meeting-date").fill(today); // encontro extra (ADR 0049): o seed só tem a Célula fixa
+  await page.locator("#meeting-place").fill("Casa do Pr. Marcos");
   await page.getByRole("button", { name: "Salvar encontro" }).click();
   await expect(page.getByText("Encontro marcado")).toBeVisible();
   await page.getByRole("link", { name: "Hoje", exact: true }).click();

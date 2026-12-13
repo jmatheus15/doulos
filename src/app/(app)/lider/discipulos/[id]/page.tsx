@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Cake, MessageCircleHeart } from "lucide-react";
+import { ArrowLeft, Cake, House, MessageCircleHeart } from "lucide-react";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section } from "@/components/molecules/section-header";
 import { AttendanceHistory } from "@/components/organisms/attendance-history";
@@ -42,6 +42,9 @@ export default async function DiscipleDetailPage({ params }: PageProps<"/lider/d
             </p>
           )}
         </div>
+        <Link href={`/lider/visitas?d=${id}#casas`} className={buttonVariants({ variant: "outline", size: "sm" }) + " ml-auto shrink-0"}>
+          <House aria-hidden /> Marcar visita
+        </Link>
       </div>
 
       {d.talkRequest && (

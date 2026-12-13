@@ -28,7 +28,8 @@ const leader = (
     name: "Pr. Marcos", email: "lider@doulos.test", password, role: "leader",
     inviteCode: "AMOR2026", failedLogins: 0, createdAt: now, updatedAt: now, onboardedAt: now, // demonstração sem as boas-vindas
     reading: { passage: "Evangelho de João", note: "Um capítulo por dia. No sábado conversamos sobre o que mais marcou.", since: day(2) },
-    meeting: { date: day(-3), time: "19:30", place: "Casa do Pr. Marcos" }, // daqui a 3 dias
+    // Encontro fixo (ADR 0049): o próximo cai daqui a 3 dias; o da semana passada já tem presença marcada
+    schedule: [{ _id: new mongoose.Types.ObjectId(), title: "Célula", weekday: new Date(`${day(-3)}T12:00:00Z`).getUTCDay(), time: "19:30", place: "Casa do Pr. Marcos", skipped: [] }],
   })
 ).insertedId;
 
@@ -99,6 +100,17 @@ for (const [name, email, days] of disciples) {
 // Presença no encontro da semana passada (ADR 0029)
 const present = await db.collection("users").find({ email: { $in: ["ana@doulos.test", "bruno@doulos.test", "elisa@doulos.test"] } }).toArray();
 await db.collection("attendances").insertOne({ leader, date: day(4), present: present.map((u) => u._id), createdAt: now, updatedAt: now });
+// Visitantes do encontro e visitas às casas (ADR 0050)
+await db.collection("visitors").insertMany([
+  { leader, name: "Gabriel Nunes", invitedBy: "Bruno Lima", note: "Veio com o Bruno. Gosta de música.", visits: [day(4)], status: "active", createdAt: now, updatedAt: now },
+  { leader, name: "Helena Prado", invitedBy: "Ana Clara", note: "", visits: [day(4), day(11)], status: "active", contactedAt: new Date(Date.now() - 3 * 864e5), createdAt: now, updatedAt: now },
+]);
+const ana = present.find((u) => u.email === "ana@doulos.test");
+const bruno = present.find((u) => u.email === "bruno@doulos.test");
+await db.collection("visits").insertMany([
+  { leader, disciple: ana._id, date: day(20), time: "", note: "Conversamos sobre a faculdade e oramos pela família.", createdAt: now, updatedAt: now },
+  { leader, disciple: bruno._id, date: day(-2), time: "20:00", note: "", createdAt: now, updatedAt: now },
+]);
 await db.collection("devotionals").createIndex({ user: 1, date: -1 }, { unique: true });
 console.log("Seed ok. Hoje =", today);
 await mongoose.disconnect();

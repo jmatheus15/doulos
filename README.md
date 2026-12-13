@@ -50,6 +50,8 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Jornada do discípulo (etapas com data) e linha do tempo da caminhada (ADR 0044) |
 | Líder | Pauta do encontro gerada, registro do que foi estudado e reflexões destacadas (ADR 0045) |
 | Líder | Resumo de domingo por notificação e e-mail (ADR 0046) |
+| Líder | Encontros fixos da semana: cadastra uma vez, o grupo vê sempre o próximo, e dá para avisar que numa semana não vai ter (ADR 0049) |
+| Líder | Visitantes do encontro (quem convidou, quantas vezes veio, "Já falei", convite para o app) e visitas às casas com agenda e "há mais tempo sem visita" (ADR 0050) |
 | Todos | Modo escuro: segue o tema do celular ou fica fixo em claro/escuro (ADR 0036) |
 | Todos | Letra grande em Minha conta → Aparência, por aparelho (ADR 0039) |
 | Todos | Rascunho automático: a reflexão e a resposta da lição voltam se a internet cair ou o app fechar (ADR 0037) |
@@ -105,6 +107,8 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Jornada (ADR 0044): `PUT /api/leader/disciples/:id/journey { step, date }`.
 - Encontro (ADR 0045): `GET /api/leader/agenda`; `PUT /api/devotionals/:id/highlight { highlight }`; `PUT /api/leader/attendance { date, present, summary }`.
 - Tendência do grupo (ADR 0047): `GET /api/leader/trend`.
+- Encontros fixos (ADR 0049): `GET/POST /api/leader/schedule`, `PUT/DELETE /api/leader/schedule/:id`, `PUT /api/leader/schedule/:id/skips { date, skipped }`.
+- Visitantes e visitas (ADR 0050): `GET/POST /api/leader/visitors`, `PATCH/DELETE /api/leader/visitors/:id`, `PUT /api/leader/visitors/:id/visits { date, came }`; `GET/POST /api/leader/visits`, `PATCH/DELETE /api/leader/visits/:id`.
 - Meus dados (ADR 0030): `GET /api/me/export` (texto) ou `?format=json`; `PATCH /api/me { "onboarded": true }`.
 - Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
 - Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
@@ -129,7 +133,7 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande, e o acompanhamento do líder: conversa, caixa Para responder, jornada, próximo passo e pauta). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande, o acompanhamento do líder: conversa, caixa Para responder, jornada, próximo passo e pauta, e os encontros fixos e as visitas). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
 
 ```bash
 npx playwright install chromium   # só na primeira vez
@@ -157,6 +161,9 @@ npm run ux:audit
 | `tests/leader-care.test.ts` | Caixa Para responder (entra, sai, volta, 14 dias, privado nunca), motivos de cuidado, Quero conversar sem recado na notificação, aniversários (29/02), próximos passos, jornada, pauta, tendência, resumo de domingo e pedido antigo sem listas |
 | `tests/leader-care-ui.test.tsx` | Motivos com o porquê, mensagem de WhatsApp por motivo, caixa (Visto, tudo visto), cartão com iniciais e 7 dias, tendência com tabela, linha do tempo, "Quero conversar" e abas Hoje/Grupo |
 | `tests/leader-care-security.test.ts` | 401, 403, 404 de outro grupo e 422 (NoSQL) nas 9 rotas novas do acompanhamento |
+| `tests/meetings-visits.test.ts` | Encontros fixos (próximo, cancelado, presença, véspera, um por dia), visitantes ("Já falei" que volta, arquivado que volta) e visitas às casas (ordem, linha do tempo, limpeza ao sair do grupo e ao apagar a conta, exportação) |
+| `tests/meetings-visits-ui.test.tsx` | Editor dos encontros fixos, cartão do visitante (completo e no Hoje, XSS), lista de 8 por vez, convite pelo WhatsApp e planejador de visitas |
+| `tests/meetings-visits-security.test.ts` | 401, 403, 404 de outro líder e 422 (NoSQL) nas 14 rotas de encontros fixos, visitantes e visitas |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
 | `tests/usability-ui.test.tsx` | Desfazer (cancela o DELETE, confirma uma vez só, keepalive), rascunhos apagados ao sair, letra grande (cookie, classe, rem) e grupo de rádio do tema |
 | `tests/report-theme-ui.test.tsx` | Relatório na tela (XSS, porcentagens), modo escuro (cookie, classe, CSS), parágrafos da lição e largura da página no celular |

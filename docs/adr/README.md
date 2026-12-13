@@ -52,3 +52,5 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0046 | [Resumo de domingo para o líder](0046-resumo-de-domingo-para-o-lider.md) | Aceito |
 | 0047 | [Painel do líder dividido em Hoje e Grupo](0047-painel-do-lider-em-hoje-e-grupo.md) | Aceito |
 | 0048 | [Teste de UX e UI repetível](0048-teste-de-ux-e-ui-repetivel.md) | Aceito |
+| 0049 | [Encontros fixos da semana](0049-encontros-fixos-da-semana.md) | Aceito |
+| 0050 | [Visitantes do encontro e visitas do líder](0050-visitantes-e-visitas-do-lider.md) | Aceito |

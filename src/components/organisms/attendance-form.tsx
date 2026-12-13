@@ -1,8 +1,11 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { UserPlus } from "lucide-react";
 import { FormMessage } from "@/components/atoms/form-message";
 import { SubmitButton } from "@/components/atoms/submit-button";
+import { buttonVariants } from "@/components/atoms/ui/button";
 import { Checkbox } from "@/components/atoms/ui/checkbox";
 import { Label } from "@/components/atoms/ui/label";
 import { Textarea } from "@/components/atoms/ui/textarea";
@@ -52,9 +55,13 @@ export function AttendanceForm({ meeting, disciples }: { meeting: AttendanceMeet
         />
       </div>
       <FormMessage error={save.error} success={save.isSuccess ? "Encontro salvo." : null} />
-      <SubmitButton pending={save.isPending} className="justify-self-start">
-        Salvar encontro
-      </SubmitButton>
+      <div className="flex flex-wrap items-center gap-2">
+        <SubmitButton pending={save.isPending}>Salvar encontro</SubmitButton>
+        {/* Visitante de fora do app (ADR 0050): a data já vai com o dia deste encontro */}
+        <Link href={`/lider/visitas?data=${meeting.date}#visitantes`} className={buttonVariants({ variant: "ghost" })}>
+          <UserPlus aria-hidden /> Teve visitante?
+        </Link>
+      </div>
     </form>
   );
 }

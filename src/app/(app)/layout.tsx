@@ -13,7 +13,7 @@ const navByRole: Record<"disciple" | "leader", NavLink[]> = {
   leader: [
     // Hoje: só o que pede ação; Grupo: números, lista e ajustes do grupo (ADR 0047)
     { href: "/lider", label: "Hoje", icon: "today" },
-    { href: "/lider/grupo", label: "Grupo", icon: "group", also: ["/lider/discipulos", "/lider/relatorio"] },
+    { href: "/lider/grupo", label: "Grupo", icon: "group", also: ["/lider/discipulos", "/lider/relatorio", "/lider/visitas"] },
     { href: "/lider/oracao", label: "Oração", icon: "prayer" },
     { href: "/lider/trilha", label: "Trilha", icon: "trail" },
     { href: "/conta", label: "Conta", icon: "account" },

@@ -70,6 +70,9 @@ export function lastDays(keys: string[], n: number, today = dayKey()): DayStatus
   });
 }
 
+/** Nome do dia da semana pelo número (0 = domingo), como nos encontros fixos (ADR 0049). */
+export const WEEKDAY_NAMES = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"];
+
 const upperFirst = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 /** Calendário do ano: 53 semanas de domingo a sábado, terminando hoje. */

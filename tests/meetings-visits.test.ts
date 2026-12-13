@@ -190,8 +190,8 @@ describe("visitas às casas", () => {
     const p = await visits.getVisitsPanel(leader.id);
     expect(p.disciples.map((d) => [d.name, d.lastVisit, d.nextVisit])).toEqual([
       ["Carla Souza", null, null],
-      ["Ana Clara", addDays(today, -30), addDays(today, 2)],
       ["Bruno Lima", addDays(today, -5), null],
+      ["Ana Clara", addDays(today, -30), addDays(today, 2)], // já tem visita marcada: vai para o fim
     ]);
     expect(p.upcoming.map((v) => v.id)).toEqual([next.id]);
     expect(p.recent.map((v) => v.name)).toEqual(["Bruno Lima", "Ana Clara"]);

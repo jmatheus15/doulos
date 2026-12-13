@@ -15,7 +15,7 @@ const toDTO = (v: Lean, name: string): VisitDTO => ({ id: String(v._id), discipl
 
 /**
  * Painel das visitas às casas (ADR 0050): a agenda, as últimas feitas e cada discípulo com a última e a próxima visita,
- * quem nunca foi visitado primeiro e depois quem está há mais tempo sem visita. Só discípulos que estão no grupo hoje.
+ * quem nunca foi visitado primeiro, depois quem está há mais tempo sem visita e, no fim, quem já tem visita marcada. Só discípulos que estão no grupo hoje.
  */
 export async function getVisitsPanel(leaderId: string, today = dayKey()): Promise<VisitsPanel> {
   await connectDB();
@@ -35,7 +35,8 @@ export async function getVisitsPanel(leaderId: string, today = dayKey()): Promis
       nextVisit: own.filter((v) => v.date >= today).at(-1)?.date ?? null,
     };
   });
-  disciples.sort((a, b) => (a.lastVisit ?? "").localeCompare(b.lastVisit ?? "") || a.name.localeCompare(b.name));
+  // Quem já tem visita marcada vai para o fim: não pede ação agora
+  disciples.sort((a, b) => Number(!!a.nextVisit) - Number(!!b.nextVisit) || (a.lastVisit ?? "").localeCompare(b.lastVisit ?? "") || a.name.localeCompare(b.name));
 
   return {
     upcoming: dtos.filter((v) => v.date >= today).reverse(),

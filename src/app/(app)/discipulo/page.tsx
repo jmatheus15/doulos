@@ -42,14 +42,14 @@ export default async function DisciplePage() {
           <p className="text-sm text-muted-foreground">
             Olá, {user.name.split(" ")[0]}! Hoje é {formatLongDay(key).toLowerCase()}.
           </p>
-          <blockquote className="mt-3 font-serif text-2xl leading-snug text-balance sm:text-[28px]">
+          <blockquote className="mt-3 font-serif text-2xl leading-snug text-balance sm:text-[1.75rem]">
             “{verse.text}”
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
           </blockquote>
         </div>
         {meeting && <MeetingCard meeting={meeting} />}
         {reading && <GroupReading reading={reading} />}
-        <DevotionalForm today={today} suggestedPassage={reading?.passage} />
+        <DevotionalForm today={today} draftKey={`${user.id}:${key}`} suggestedPassage={reading?.passage} />
       </section>
 
       <StreakCard streak={streak} week={week} />

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { Bricolage_Grotesque, Geist_Mono, Literata } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
-import { THEME_COLORS, THEME_COOKIE, parseTheme } from "@/lib/theme";
+import { TEXT_SIZE_CLASS, TEXT_SIZE_COOKIE, THEME_COLORS, THEME_COOKIE, parseTextSize, parseTheme } from "@/lib/theme";
 
 // Interface com personalidade e legível no celular; serifa de leitura só para o que é "palavra": versículo e reflexões.
 const sans = Bricolage_Grotesque({ variable: "--font-sans", subsets: ["latin"] });
@@ -35,8 +35,12 @@ export async function generateViewport(): Promise<Viewport> {
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const t = await theme();
+  const large = parseTextSize((await cookies()).get(TEXT_SIZE_COOKIE)?.value) === "large";
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${mono.variable} ${t === "system" ? "" : t} h-full bg-background font-sans antialiased`}>
+    <html
+      lang="pt-BR"
+      className={`${sans.variable} ${serif.variable} ${mono.variable} ${t === "system" ? "" : t} ${large ? TEXT_SIZE_CLASS : ""} h-full bg-background font-sans antialiased`}
+    >
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>

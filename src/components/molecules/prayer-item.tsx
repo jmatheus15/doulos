@@ -31,7 +31,7 @@ export function PrayerItem({
   const { label, Icon } = audience[prayer.visibility];
   const praying = prayingText(prayer, isAuthor);
   return (
-    <li className={cn("grid gap-3 rounded-xl border bg-card p-4", prayer.answered && "bg-leaf-soft/60")}>
+    <li className={cn("grid gap-3 rounded-xl border bg-card p-4 has-data-removing:hidden", prayer.answered && "bg-leaf-soft/60")}>
       <div className="grid gap-1">
         {author && <p className="text-sm font-semibold">{author}</p>}
         <p className={cn("text-base", prayer.answered && "text-muted-foreground line-through decoration-leaf/60")}>{prayer.text}</p>

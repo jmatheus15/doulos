@@ -9,22 +9,29 @@ import { Checkbox } from "@/components/atoms/ui/checkbox";
 import { Input } from "@/components/atoms/ui/input";
 import { Label } from "@/components/atoms/ui/label";
 import { Textarea } from "@/components/atoms/ui/textarea";
+import { DraftNotice } from "@/components/molecules/draft-notice";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useDraft } from "@/hooks/use-draft";
 import { api } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 import type { DevotionalDTO } from "@/types";
 
-/** Painel de hoje: resumo quando já foi feito, formulário quando não (ou ao editar). */
-export function DevotionalForm({ today, suggestedPassage = "" }: { today: DevotionalDTO | null; suggestedPassage?: string }) {
+/** Painel de hoje: resumo quando já foi feito, formulário quando não (ou ao editar). `draftKey`: usuário + dia (ADR 0037). */
+export function DevotionalForm({ today, draftKey, suggestedPassage = "" }: { today: DevotionalDTO | null; draftKey: string; suggestedPassage?: string }) {
   const [editing, setEditing] = useState(!today);
   const [done, setDone] = useState(!!today);
-  // Campos controlados: o React 19 limpa campos não controlados após o envio, e um erro apagaria o texto
-  const [reflection, setReflection] = useState(today?.reflection ?? "");
+  // Campos controlados: o React 19 limpa campos não controlados após o envio, e um erro apagaria o texto.
+  // A reflexão também fica guardada no aparelho até ser salva.
+  const draft = useDraft(draftKey, today?.reflection ?? "");
+  const reflection = draft.value;
   const [passage, setPassage] = useState(today?.passage ?? suggestedPassage); // sugere a leitura do grupo
   const [isPrivate, setIsPrivate] = useState(!!today?.private);
   // Depois de salvar, volta para o resumo
   const save = useApiMutation(() => api<DevotionalDTO>("PUT", "/api/devotionals/today", { done, passage, reflection, private: isPrivate }), {
-    onSuccess: () => setEditing(false),
+    onSuccess: () => {
+      draft.clear();
+      setEditing(false);
+    },
   });
 
   if (today && !editing) {
@@ -46,7 +53,7 @@ export function DevotionalForm({ today, suggestedPassage = "" }: { today: Devoti
             <Pencil aria-hidden /> Editar
           </Button>
         </div>
-        <p className="font-serif text-[17px] leading-relaxed whitespace-pre-line">{today.reflection}</p>
+        <p className="font-serif text-[1.0625rem] leading-relaxed whitespace-pre-line">{today.reflection}</p>
         {today.private && (
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> Só você lê esta reflexão. Seu líder vê apenas que você fez.
@@ -112,10 +119,11 @@ export function DevotionalForm({ today, suggestedPassage = "" }: { today: Devoti
           rows={5}
           placeholder="O que você aprendeu, sentiu ou decidiu a partir da leitura…"
           value={reflection}
-          onChange={(e) => setReflection(e.target.value)}
-          className="font-serif text-[17px] leading-relaxed"
+          onChange={(e) => draft.setValue(e.target.value)}
+          className="font-serif text-[1.0625rem] leading-relaxed"
         />
         <p className="text-right text-xs text-muted-foreground tabular-nums">{reflection.length} de 5000</p>
+        {draft.restored && <DraftNotice onDiscard={draft.discard} />}
       </div>
 
       <div className="grid gap-2">
@@ -137,7 +145,15 @@ export function DevotionalForm({ today, suggestedPassage = "" }: { today: Devoti
           {today ? "Salvar alterações" : "Registrar devocional"}
         </SubmitButton>
         {today && (
-          <Button type="button" variant="ghost" size="lg" onClick={() => setEditing(false)}>
+          <Button
+            type="button"
+            variant="ghost"
+            size="lg"
+            onClick={() => {
+              draft.discard();
+              setEditing(false);
+            }}
+          >
             Cancelar
           </Button>
         )}

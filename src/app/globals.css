@@ -26,6 +26,7 @@
   --font-serif: var(--font-serif);
   --color-flame: var(--flame);
   --color-flame-soft: var(--flame-soft);
+  --color-flame-ink: var(--flame-ink);
   --color-leaf: var(--leaf);
   --color-leaf-soft: var(--leaf-soft);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -82,13 +83,15 @@
   --muted-foreground: #5f5a7a;
   --accent: #eeecf6;
   --accent-foreground: #1e1b3a;
-  --destructive: #c2410c;
+  --destructive: #a93508; /* contraste AA também no fundo destructive/10 (ADR 0040) */
   --border: #e2dfee;
   --input: #d9d5e8;
   --ring: #6d61c9;
   --flame: #e8930c;
   --flame-soft: #fdf1dc;
-  --leaf: #2f7d5b;
+  /* Âmbar escuro para texto: o --flame é para preencher e tem pouco contraste como letra (ADR 0040) */
+  --flame-ink: #9c5600;
+  --leaf: #2a7353;
   --leaf-soft: #e3f1ea;
   --chart-1: oklch(0.87 0 0);
   --chart-2: oklch(0.556 0 0);
@@ -128,6 +131,7 @@
     --ring: #8b7fe0;
     --flame: #f0a33a;
     --flame-soft: #3a2a12;
+    --flame-ink: #f0a33a;
     --leaf: #4fae84;
     --leaf-soft: #17352a;
     color-scheme: dark;
@@ -147,6 +151,10 @@
     /* Sem o clarão cinza ao tocar e sem a fonte crescer sozinha no modo paisagem (ADR 0024) */
     -webkit-tap-highlight-color: transparent;
     -webkit-text-size-adjust: 100%;
+  }
+  /* Letra grande em Minha conta (ADR 0039): tudo é medido em rem, então o app inteiro cresce junto */
+  html.text-large {
+    font-size: 112.5%;
   }
   /* Controles respondem ao toque na hora e não selecionam o texto num toque longo */
   button, a, [role="button"], [role="checkbox"] {

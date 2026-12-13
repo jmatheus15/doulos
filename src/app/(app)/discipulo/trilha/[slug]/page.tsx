@@ -32,13 +32,13 @@ export default async function LessonPage({ params }: PageProps<"/discipulo/trilh
         )}
       </header>
 
-      <div className="grid gap-4 font-serif text-[17px] leading-relaxed">
+      <div className="grid gap-4 font-serif text-[1.0625rem] leading-relaxed">
         {lesson.text.map((p, i) => (
           <p key={i}>{p}</p>
         ))}
       </div>
 
-      <LessonForm lesson={lesson} />
+      <LessonForm lesson={lesson} draftKey={`${user.id}:lesson:${lesson.slug}`} />
     </article>
   );
 }

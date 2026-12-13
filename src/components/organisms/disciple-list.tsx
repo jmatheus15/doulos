@@ -72,7 +72,7 @@ export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
                   </span>
                 </span>
                 <span
-                  className={cn("flex items-center gap-1 text-sm font-semibold tabular-nums", d.streak > 0 ? "text-flame" : "text-muted-foreground")}
+                  className={cn("flex items-center gap-1 text-sm font-semibold tabular-nums", d.streak > 0 ? "text-flame-ink" : "text-muted-foreground")}
                   title={`${d.streak} dias seguidos`}
                 >
                   <Flame className="size-4" aria-hidden />

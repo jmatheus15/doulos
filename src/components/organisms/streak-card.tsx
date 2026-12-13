@@ -30,7 +30,7 @@ export function StreakCard({ streak, week, viewer = "self" }: { streak: StreakIn
         <span
           className={cn(
             "flex size-14 shrink-0 items-center justify-center rounded-full",
-            streak.current > 0 ? "bg-flame-soft text-flame" : "bg-muted text-muted-foreground",
+            streak.current > 0 ? "bg-flame-soft text-flame-ink" : "bg-muted text-muted-foreground",
           )}
         >
           <Flame className="size-7" aria-hidden />
@@ -51,7 +51,7 @@ export function StreakCard({ streak, week, viewer = "self" }: { streak: StreakIn
             <span
               className={cn(
                 "flex size-9 items-center justify-center rounded-full",
-                d.done ? "bg-flame text-white" : rest ? "bg-flame-soft text-flame" : "border-2 border-dashed border-input",
+                d.done ? "bg-flame text-white" : rest ? "bg-flame-soft text-flame-ink" : "border-2 border-dashed border-input",
                 i === week.length - 1 && !d.done && "border-flame",
               )}
             >
@@ -93,7 +93,7 @@ function Milestones({ streak, viewer }: { streak: StreakInfo; viewer: "self" | "
               key={m}
               className={cn(
                 "flex items-center justify-center gap-1 rounded-full px-1 py-1 text-xs font-semibold whitespace-nowrap tabular-nums",
-                reached ? "bg-flame-soft text-flame" : "bg-muted text-muted-foreground",
+                reached ? "bg-flame-soft text-flame-ink" : "bg-muted text-muted-foreground",
               )}
             >
               <Award className="size-3.5" aria-hidden />

@@ -9,7 +9,7 @@ import { api } from "@/lib/api/client";
 import type { PrayerDTO } from "@/types";
 
 /** "Estou orando por você" (ADR 0026). Responde na hora e volta atrás se a API recusar. */
-export function PrayingButton({ prayer }: { prayer: PrayerDTO }) {
+export function PrayingButton({ prayer }: { prayer: Pick<PrayerDTO, "id" | "prayingByMe"> }) {
   const [on, setOn] = useState(prayer.prayingByMe);
   const toggle = useApiMutation((praying: boolean) => api("PUT", `/api/prayers/${prayer.id}/praying`, { praying }));
 

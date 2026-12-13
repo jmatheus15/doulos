@@ -29,7 +29,7 @@ export default async function AccountPage() {
       <SectionHeader level={1} title="Minha conta" />
 
       <Section id="perfil" title="Perfil">
-        <ProfileForm name={account.name} email={account.email} />
+        <ProfileForm name={account.name} email={account.email} birthDate={account.role === "disciple" ? account.birthDate : undefined} />
       </Section>
 
       <Section id="senha" title="Senha">

@@ -33,7 +33,7 @@ export default async function LeaderTrailPage() {
           <ol className="divide-y overflow-hidden rounded-xl border bg-card">
             {s.lessons.map((l) => (
               <li key={l.slug}>
-                <Link href={`/lider/trilha/${l.slug}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none">
+                <Link href={`/lider/trilha/${l.slug}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                   <span className="min-w-0 flex-1">
                     <span className="flex flex-wrap items-center gap-2">
                       <span className="font-semibold">{l.title}</span>

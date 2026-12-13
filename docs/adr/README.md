@@ -50,3 +50,5 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0044 | [Jornada e linha do tempo do discípulo](0044-jornada-e-linha-do-tempo-do-discipulo.md) | Aceito |
 | 0045 | [Pauta e registro do encontro](0045-pauta-e-registro-do-encontro.md) | Aceito |
 | 0046 | [Resumo de domingo para o líder](0046-resumo-de-domingo-para-o-lider.md) | Aceito |
+| 0047 | [Painel do líder dividido em Hoje e Grupo](0047-painel-do-lider-em-hoje-e-grupo.md) | Aceito |
+| 0048 | [Teste de UX e UI repetível](0048-teste-de-ux-e-ui-repetivel.md) | Aceito |

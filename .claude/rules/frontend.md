@@ -32,3 +32,11 @@ Um componente nunca importa de um nível acima do seu (verificado em `tests/arch
 - Componentes do Next: `<Link>`, `<Image>`. Acessibilidade: foco visível, `aria-*` em controles customizados, contraste AA, `prefers-reduced-motion`.
 - Formulários: campos que o usuário digitou ficam controlados ou o envio usa `onSubmit` (o React 19 limpa formulários com `action`).
 - Mobile primeiro: o grupo usa o app no celular.
+- Teste de UX (ADR 0048), regras que valem sempre:
+  - botão tem pelo menos 40 px no celular (já vem em `buttonVariants`);
+  - texto escrito pelas pessoas usa `wrap-anywhere`;
+  - nada abaixo de 12 px;
+  - toda página tem um `h1`;
+  - foco visível com contorno, não só com troca de fundo;
+  - lista longa mostra poucos itens por vez, com "Mostrar mais".
+- Tela nova entra em `ux/auditoria.spec.ts` e em `e2e/acessibilidade.spec.ts`. Rode `npm run ux:audit` antes de entregar uma mudança visual grande.

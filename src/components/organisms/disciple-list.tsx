@@ -1,8 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronRight, Flame, Search } from "lucide-react";
+import { ChevronRight, Flame, Search } from "lucide-react";
+import { Avatar } from "@/components/atoms/avatar";
 import { Input } from "@/components/atoms/ui/input";
+import { WeekDots } from "@/components/molecules/week-dots";
 import { sinceLabel } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { useLeaderFilter, type StatusFilter } from "@/store/leader-filter";
@@ -14,7 +16,8 @@ const tabs: { value: StatusFilter; label: string }[] = [
   { value: "done", label: "Fizeram hoje" },
 ];
 
-export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
+/** Lista do grupo (ADR 0047): iniciais, os 7 dias em bolinhas e o motivo de cuidado (`badges`, por id). */
+export function DiscipleList({ disciples, badges = {}, current }: { disciples: DiscipleSummary[]; badges?: Record<string, string>; current?: string }) {
   const { status, query, setStatus, setQuery } = useLeaderFilter();
   const q = query.trim().toLowerCase();
   const visible = disciples
@@ -49,27 +52,25 @@ export function DiscipleList({ disciples }: { disciples: DiscipleSummary[] }) {
 
       {visible.length === 0 ? (
         <p className="py-6 text-center text-muted-foreground">
-          {disciples.length === 0 ? "Nenhum discípulo ainda. Envie o código de convite abaixo." : "Ninguém nesse filtro."}
+          {disciples.length === 0 ? "Nenhum discípulo ainda. Envie o código de convite." : "Ninguém nesse filtro."}
         </p>
       ) : (
         <ul className="divide-y overflow-hidden rounded-xl border bg-card">
           {visible.map((d) => (
             <li key={d.id}>
-              <Link href={`/lider/discipulos/${d.id}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none">
-                <span
-                  className={cn(
-                    "flex size-8 shrink-0 items-center justify-center rounded-full",
-                    d.doneToday ? "bg-leaf text-white" : "border-2 border-dashed border-input",
-                  )}
-                  aria-hidden
-                >
-                  {d.doneToday && <Check className="size-4" />}
-                </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{d.name}</span>
-                  <span className={cn("block text-sm", d.doneToday ? "text-leaf" : "text-muted-foreground")}>
-                    {d.doneToday ? "Fez hoje" : `Último devocional: ${sinceLabel(d.lastDate)}`}
+              <Link
+                href={`/lider/discipulos/${d.id}`}
+                aria-current={current === d.id ? "page" : undefined}
+                className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring aria-[current=page]:bg-secondary"
+              >
+                <Avatar name={d.name} />
+                <span className="grid min-w-0 flex-1 gap-1">
+                  <span className="truncate font-semibold">{d.name}</span>
+                  <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
+                    <WeekDots week={d.week} />
+                    <span className={d.doneToday ? "text-leaf" : "text-muted-foreground"}>{d.doneToday ? "Fez hoje" : `Último devocional: ${sinceLabel(d.lastDate)}`}</span>
                   </span>
+                  {badges[d.id] && <span className="justify-self-start rounded-full bg-flame-soft px-2 py-0.5 text-xs font-medium text-flame-ink">{badges[d.id]}</span>}
                 </span>
                 <span
                   className={cn("flex items-center gap-1 text-sm font-semibold tabular-nums", d.streak > 0 ? "text-flame-ink" : "text-muted-foreground")}

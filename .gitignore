@@ -48,3 +48,6 @@ next-env.d.ts
 # Playwright (ADR 0032)
 /test-results/
 /playwright-report/
+
+# auditoria de UX (npm run ux:audit)
+/ux-report/

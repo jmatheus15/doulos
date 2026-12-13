@@ -63,7 +63,7 @@ export default async function TrailPage() {
           <ol className="divide-y overflow-hidden rounded-xl border bg-card">
             {s.lessons.map((l) => (
               <li key={l.slug}>
-                <Link href={`/discipulo/trilha/${l.slug}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-none">
+                <Link href={`/discipulo/trilha/${l.slug}`} className="flex items-center gap-3 p-4 transition-colors hover:bg-muted/60 focus-visible:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
                   <span
                     className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", l.done ? "bg-leaf text-white" : "border-2 border-dashed border-input")}
                     aria-hidden

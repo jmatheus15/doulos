@@ -93,8 +93,9 @@
   --flame-ink: #9c5600;
   --leaf: #2a7353;
   --leaf-soft: #e3f1ea;
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
+  /* Gráfico de tendência (ADR 0047): cores conferidas com o validador de daltonismo e contraste */
+  --chart-1: #6d61c9;
+  --chart-2: #c27a0a;
   --chart-3: oklch(0.439 0 0);
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
@@ -132,6 +133,8 @@
     --flame: #f0a33a;
     --flame-soft: #3a2a12;
     --flame-ink: #f0a33a;
+    --chart-1: #9488ea;
+    --chart-2: #d08a12;
     --leaf: #4fae84;
     --leaf-soft: #17352a;
     color-scheme: dark;
@@ -155,6 +158,10 @@
   /* Letra grande em Minha conta (ADR 0039): tudo é medido em rem, então o app inteiro cresce junto */
   html.text-large {
     font-size: 112.5%;
+  }
+  /* Atalhos (#anotacoes…) param abaixo do cabeçalho fixo */
+  [id] {
+    scroll-margin-top: 5rem;
   }
   /* Controles respondem ao toque na hora e não selecionam o texto num toque longo */
   button, a, [role="button"], [role="checkbox"] {

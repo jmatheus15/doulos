@@ -1,22 +1,31 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2 } from "lucide-react";
+import { CalendarClock, Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/atoms/empty-state";
 import { FormMessage } from "@/components/atoms/form-message";
 import { SubmitButton } from "@/components/atoms/submit-button";
 import { Button } from "@/components/atoms/ui/button";
+import { Checkbox } from "@/components/atoms/ui/checkbox";
+import { Input } from "@/components/atoms/ui/input";
 import { Textarea } from "@/components/atoms/ui/textarea";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { useUndoableDelete } from "@/hooks/use-undoable-delete";
 import { api } from "@/lib/api/client";
-import { dayKey, formatDay } from "@/lib/dates";
+import { addDays, dayKey, formatDay } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 import type { NoteDTO } from "@/types";
 
-/** Anotações privadas do líder sobre um discípulo: escrever e apagar (ADR 0021). */
+/** Anotações privadas do líder sobre um discípulo (ADR 0021), com próximo passo opcional (ADR 0043). */
 export function LeaderNotes({ discipleId, notes }: { discipleId: string; notes: NoteDTO[] }) {
   const [text, setText] = useState("");
-  const add = useApiMutation(() => api<NoteDTO>("POST", `/api/leader/disciples/${discipleId}/notes`, { text }), { onSuccess: () => setText("") });
+  const [followUpOn, setFollowUpOn] = useState("");
+  const add = useApiMutation(() => api<NoteDTO>("POST", `/api/leader/disciples/${discipleId}/notes`, { text, ...(followUpOn && { followUpOn }) }), {
+    onSuccess: () => {
+      setText("");
+      setFollowUpOn("");
+    },
+  });
 
   return (
     <div className="grid gap-4">
@@ -39,6 +48,20 @@ export function LeaderNotes({ discipleId, notes }: { discipleId: string; notes: 
           value={text}
           onChange={(e) => setText(e.target.value)}
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <label htmlFor="note-follow-up" className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <CalendarClock className="size-4" aria-hidden /> Voltar a falar em (opcional)
+          </label>
+          <Input
+            id="note-follow-up"
+            type="date"
+            min={dayKey()}
+            max={addDays(dayKey(), 365)}
+            value={followUpOn}
+            onChange={(e) => setFollowUpOn(e.target.value)}
+            className="w-40"
+          />
+        </div>
         <FormMessage error={add.error} />
         <SubmitButton size="sm" pending={add.isPending} className="justify-self-start">
           Salvar anotação
@@ -69,7 +92,21 @@ function NoteItem({ discipleId, note }: { discipleId: string; note: NoteDTO }) {
           <Trash2 aria-hidden />
         </Button>
       </div>
-      <p className="whitespace-pre-line">{note.text}</p>
+      <p className="whitespace-pre-line wrap-anywhere">{note.text}</p>
+      {note.followUpOn && <FollowUpToggle discipleId={discipleId} note={note} />}
     </li>
+  );
+}
+
+/** Próximo passo da anotação: marcar como feito tira do painel Hoje (ADR 0043). */
+function FollowUpToggle({ discipleId, note }: { discipleId: string; note: NoteDTO }) {
+  const toggle = useApiMutation(() => api("PATCH", `/api/leader/disciples/${discipleId}/notes/${note.id}`, { done: !note.done }));
+  const late = !note.done && note.followUpOn! < dayKey();
+  return (
+    <label className={cn("flex cursor-pointer items-center gap-2 text-sm", late ? "text-destructive" : "text-muted-foreground")}>
+      <Checkbox checked={note.done} disabled={toggle.isPending} onCheckedChange={() => toggle.mutate()} />
+      <span className={cn(note.done && "line-through")}>Voltar a falar em {formatDay(note.followUpOn!)}</span>
+      {toggle.error && <span role="alert">{toggle.error.message}</span>}
+    </label>
   );
 }

@@ -6,7 +6,8 @@ test("líder no celular: abas visíveis, relatório do mês, lição nova na tri
   // a página não pode ser mais larga que a tela (senão o celular afasta a página e as abas somem)
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
 
-  await tab(page, "Relatório").click();
+  await tab(page, "Grupo").click();
+  await page.getByRole("link", { name: "Relatório do mês" }).click();
   await expect(page.getByRole("heading", { name: "Relatório do mês" })).toBeVisible();
   await expect(page.getByRole("row", { name: /Ana Clara/ })).toBeVisible();
   const csv = await page.request.get("/api/leader/report?format=csv");

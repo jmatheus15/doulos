@@ -22,7 +22,7 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0016 | [Dia do devocional no fuso de Brasília e regra da sequência](0016-dia-do-devocional-no-fuso-de-brasilia-e-regra-da-sequencia.md) | Aceito |
 | 0017 | [CI no GitHub Actions como portão da main](0017-ci-no-github-actions-como-portao-da-main.md) | Aceito |
 | 0018 | [Minha conta, gestão do grupo e sessão conferida no banco](0018-minha-conta-gestao-do-grupo-e-sessao-conferida-no-banco.md) | Aceito |
-| 0019 | [Lembretes no navegador com Web Push](0019-lembretes-no-navegador-com-web-push.md) | Aceito |
+| 0019 | [Lembretes no navegador com Web Push](0019-lembretes-no-navegador-com-web-push.md) | Aceito (horário: ver 0053) |
 | 0020 | [Sequência com folga semanal, marcos e calendário do ano](0020-sequencia-com-folga-semanal-marcos-e-calendario-do-ano.md) | Aceito |
 | 0021 | [Leitura do grupo e anotações privadas do líder](0021-leitura-do-grupo-e-anotacoes-privadas-do-lider.md) | Aceito |
 | 0022 | [E-mail pelo Gmail: redefinir senha e lembrete por e-mail](0022-e-mail-pelo-gmail-redefinir-senha-e-lembrete-por-e-mail.md) | Aceito |
@@ -54,3 +54,7 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0048 | [Teste de UX e UI repetível](0048-teste-de-ux-e-ui-repetivel.md) | Aceito |
 | 0049 | [Encontros fixos da semana](0049-encontros-fixos-da-semana.md) | Aceito |
 | 0050 | [Visitantes do encontro e visitas do líder](0050-visitantes-e-visitas-do-lider.md) | Aceito |
+| 0051 | [Visitantes na lista de presença](0051-visitantes-na-lista-de-presenca.md) | Aceito |
+| 0052 | ["Vou" ou "Não vou" no encontro](0052-vou-ou-nao-vou-no-encontro.md) | Aceito |
+| 0053 | [Hora do lembrete escolhida por cada pessoa](0053-hora-do-lembrete-por-pessoa.md) | Aceito |
+| 0054 | [A jornada vista pelo discípulo](0054-jornada-vista-pelo-discipulo.md) | Aceito |

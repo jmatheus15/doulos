@@ -25,7 +25,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Todos | "Esqueci minha senha": link por e-mail, válido por 1 hora e uma vez só (ADR 0022) |
 | Todos | Boas-vindas no primeiro acesso e "Baixar meus dados" (diário, pedidos e trilha em texto ou JSON), ADR 0030 |
 | Todos | Instalar o Doulos como aplicativo no celular ou no computador (PWA) |
-| Discípulo | Lembrete diário às 20h por notificação e, se quiser, por e-mail |
+| Discípulo | Lembrete diário por notificação e, se quiser, por e-mail, na hora que escolher entre 6h e 22h (ADR 0053) |
+| Discípulo | "Vou" ou "Não vou" no próximo encontro; o líder vê quem vai em Hoje e na pauta (ADR 0052) |
+| Discípulo | "Sua jornada" na Trilha: as etapas que o líder marcou, com aviso a cada etapa nova (ADR 0054) |
 | Todos | Avisos no celular: resposta e amém do líder, alguém orando pelo seu pedido, pedido novo (para o líder) e véspera do encontro (ADR 0027) |
 | Líder | Código de convite do grupo (o discípulo usa no cadastro) |
 | Líder | Painel de hoje: "3 de 6 já fizeram", pendentes primeiro com "último devocional há N dias", streak, filtro e busca |
@@ -51,6 +53,7 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Pauta do encontro gerada, registro do que foi estudado e reflexões destacadas (ADR 0045) |
 | Líder | Resumo de domingo por notificação e e-mail (ADR 0046) |
 | Líder | Encontros fixos da semana: cadastra uma vez, o grupo vê sempre o próximo, e dá para avisar que numa semana não vai ter (ADR 0049) |
+| Líder | Visitantes marcados na mesma lista de presença, com "Visitante novo" ali mesmo (ADR 0051) |
 | Líder | Visitantes do encontro (quem convidou, quantas vezes veio, "Já falei", convite para o app) e visitas às casas com agenda e "há mais tempo sem visita" (ADR 0050) |
 | Todos | Modo escuro: segue o tema do celular ou fica fixo em claro/escuro (ADR 0036) |
 | Todos | Letra grande em Minha conta → Aparência, por aparelho (ADR 0039) |
@@ -95,7 +98,7 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Corpo sempre em JSON (`Content-Type: application/json`; outro tipo responde 415).
 - Erros: `{ "error": { "code": "validation_error", "message": "…" } }` com 401, 403, 404, 409, 415 ou 422.
 - Conta e grupo (ADR 0018): `GET/PATCH/DELETE /api/me`, `PUT /api/me/password`, `PUT /api/me/group`, `POST /api/leader/invite-code`, `DELETE /api/leader/disciples/:id`.
-- Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
+- Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), de hora em hora das 6h às 22h, com um cron diário por hora (ADR 0053).
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
 - Atualizações no pedido (ADR 0031): `POST /api/prayers/:id/updates` (autor).
 - Relatório do mês (ADR 0034): `GET /api/leader/report?month=AAAA-MM`, ou `&format=csv` para a planilha.
@@ -108,6 +111,9 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Encontro (ADR 0045): `GET /api/leader/agenda`; `PUT /api/devotionals/:id/highlight { highlight }`; `PUT /api/leader/attendance { date, present, summary }`.
 - Tendência do grupo (ADR 0047): `GET /api/leader/trend`.
 - Encontros fixos (ADR 0049): `GET/POST /api/leader/schedule`, `PUT/DELETE /api/leader/schedule/:id`, `PUT /api/leader/schedule/:id/skips { date, skipped }`.
+- Presença com visitantes (ADR 0051): `PUT /api/leader/attendance { date, present, summary, visitors }`.
+- Vou no encontro (ADR 0052): `PUT /api/meeting/rsvp { date, going }` (discípulo); o resumo vem em `GET /api/leader/agenda`.
+- Hora do lembrete (ADR 0053): `PATCH /api/me { reminderHour }` (6 a 22). A jornada do discípulo (ADR 0054) vem em `GET /api/me`.
 - Visitantes e visitas (ADR 0050): `GET/POST /api/leader/visitors`, `PATCH/DELETE /api/leader/visitors/:id`, `PUT /api/leader/visitors/:id/visits { date, came }`; `GET/POST /api/leader/visits`, `PATCH/DELETE /api/leader/visits/:id`.
 - Meus dados (ADR 0030): `GET /api/me/export` (texto) ou `?format=json`; `PATCH /api/me { "onboarded": true }`.
 - Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
@@ -133,7 +139,7 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande, o acompanhamento do líder: conversa, caixa Para responder, jornada, próximo passo e pauta, e os encontros fixos e as visitas). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande, o acompanhamento do líder: conversa, caixa Para responder, jornada, próximo passo e pauta, os encontros fixos e as visitas, e o Vou, o visitante na presença, a jornada e a hora do lembrete). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
 
 ```bash
 npx playwright install chromium   # só na primeira vez
@@ -163,6 +169,8 @@ npm run ux:audit
 | `tests/leader-care-security.test.ts` | 401, 403, 404 de outro grupo e 422 (NoSQL) nas 9 rotas novas do acompanhamento |
 | `tests/meetings-visits.test.ts` | Encontros fixos (próximo, cancelado, presença, véspera, um por dia), visitantes ("Já falei" que volta, arquivado que volta) e visitas às casas (ordem, linha do tempo, limpeza ao sair do grupo e ao apagar a conta, exportação) |
 | `tests/meetings-visits-ui.test.tsx` | Editor dos encontros fixos, cartão do visitante (completo e no Hoje, XSS), lista de 8 por vez, convite pelo WhatsApp e planejador de visitas |
+| `tests/presence-rsvp-reminders.test.ts` | Visitantes na presença (marca, desmarca, outro líder), Vou no encontro (dia sem encontro, cancelado, sem grupo, 401/403/422, limpeza), hora do lembrete (uma vez por dia, atraso do cron, véspera uma vez só, crons do vercel.json) e aviso de etapa nova |
+| `tests/presence-rsvp-ui.test.tsx` | Presença com visitantes (XSS, contagem), botões Vou/Não vou, resumo de quem vai, hora do lembrete e jornada na Trilha |
 | `tests/meetings-visits-security.test.ts` | 401, 403, 404 de outro líder e 422 (NoSQL) nas 14 rotas de encontros fixos, visitantes e visitas |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
 | `tests/usability-ui.test.tsx` | Desfazer (cancela o DELETE, confirma uma vez só, keepalive), rascunhos apagados ao sair, letra grande (cookie, classe, rem) e grupo de rádio do tema |

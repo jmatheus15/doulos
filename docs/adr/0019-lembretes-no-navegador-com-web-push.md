@@ -1,6 +1,6 @@
 # 0019. Lembretes no navegador com Web Push
 
-- **Status:** Aceito
+- **Status:** Aceito (o horário fixo das 20h foi substituído pelo ADR 0053)
 - **Data:** 2026-12-08
 
 ## Contexto

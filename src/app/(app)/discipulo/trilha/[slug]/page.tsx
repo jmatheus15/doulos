@@ -25,9 +25,11 @@ export default async function LessonPage({ params }: PageProps<"/discipulo/trilh
 
       <header className="grid gap-2">
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance">{lesson.title}</h1>
-        <p className="flex items-center gap-1.5 font-medium text-primary">
-          <BookOpen className="size-4" aria-hidden /> Leia {lesson.passage}
-        </p>
+        {lesson.passage && (
+          <p className="flex items-center gap-1.5 font-medium text-primary">
+            <BookOpen className="size-4" aria-hidden /> Leia {lesson.passage}
+          </p>
+        )}
       </header>
 
       <div className="grid gap-4 font-serif text-[17px] leading-relaxed">

@@ -81,7 +81,7 @@ const cell = (v: string | number) => {
 
 /** O relatório como planilha (CSV com ";" e BOM: o Excel em português abre com acentos e colunas certas). */
 export function reportCsv(r: MonthlyReport): string {
-  const head = ["Discípulo", `Dias com devocional (de ${r.days})`, `Presença (de ${r.meetings} encontros)`, "Pedidos feitos", "Pedidos respondidos", "Lições concluídas"];
+  const head = ["Discípulo", `Dias com devocional (de ${r.days})`, `Presença (de ${r.meetings} ${r.meetings === 1 ? "encontro" : "encontros"})`, "Pedidos feitos", "Pedidos respondidos", "Lições concluídas"];
   const rows = r.disciples.map((d) => [d.name, d.devotionals, d.attended, d.prayersOpened, d.prayersAnswered, d.lessons]);
   const total = ["Total do grupo", r.totals.devotionals, r.totals.attended, r.totals.prayersOpened, r.totals.prayersAnswered, r.totals.lessons];
   return "﻿" + [head, ...rows, total].map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";

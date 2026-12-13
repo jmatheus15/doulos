@@ -39,3 +39,4 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0033 | [Editor da trilha pelo líder](0033-editor-da-trilha-pelo-lider.md) | Aceito |
 | 0034 | [Relatório do mês do grupo](0034-relatorio-do-mes-do-grupo.md) | Aceito |
 | 0035 | [Monitoramento de erros com aviso por e-mail](0035-monitoramento-de-erros-com-aviso-por-e-mail.md) | Aceito |
+| 0036 | [Modo escuro pelo tema do aparelho ou por escolha](0036-modo-escuro-pelo-tema-do-aparelho-ou-escolha.md) | Aceito |

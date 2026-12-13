@@ -4,7 +4,6 @@ import { ArrowRight, Check } from "lucide-react";
 import { SectionHeader } from "@/components/molecules/section-header";
 import { requireUser } from "@/lib/session";
 import { getTrail } from "@/lib/services/trail";
-import { findLesson } from "@/lib/trail";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Trilha" };
@@ -13,7 +12,9 @@ export const metadata: Metadata = { title: "Trilha" };
 export default async function TrailPage() {
   const user = await requireUser("disciple");
   const trail = await getTrail(user.id);
-  const next = trail.next ? findLesson(trail.next) : null;
+  // a próxima pode ser uma lição nova do líder (ADR 0033): vem da trilha do grupo, não da original
+  const nextStage = trail.stages.find((s) => s.lessons.some((l) => l.slug === trail.next));
+  const next = nextStage && { ...nextStage.lessons.find((l) => l.slug === trail.next)!, stage: nextStage };
 
   return (
     <>
@@ -36,7 +37,7 @@ export default async function TrailPage() {
               <span className="block text-sm opacity-80">{trail.done === 0 ? "Comece por aqui" : "Continue de onde parou"}</span>
               <span className="block truncate text-lg font-semibold">{next.title}</span>
               <span className="block text-sm opacity-80">
-                {next.stage.title}, {next.passage}
+                {[next.stage.title, next.passage].filter(Boolean).join(", ")}
               </span>
             </span>
             <ArrowRight aria-hidden />

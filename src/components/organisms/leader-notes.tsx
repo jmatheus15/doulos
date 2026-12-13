@@ -5,8 +5,10 @@ import { Trash2 } from "lucide-react";
 import { EmptyState } from "@/components/atoms/empty-state";
 import { FormMessage } from "@/components/atoms/form-message";
 import { SubmitButton } from "@/components/atoms/submit-button";
+import { Button } from "@/components/atoms/ui/button";
 import { Textarea } from "@/components/atoms/ui/textarea";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useUndoableDelete } from "@/hooks/use-undoable-delete";
 import { api } from "@/lib/api/client";
 import { dayKey, formatDay } from "@/lib/dates";
 import type { NoteDTO } from "@/types";
@@ -57,24 +59,17 @@ export function LeaderNotes({ discipleId, notes }: { discipleId: string; notes: 
 }
 
 function NoteItem({ discipleId, note }: { discipleId: string; note: NoteDTO }) {
-  const remove = useApiMutation(() => api("DELETE", `/api/leader/disciples/${discipleId}/notes/${note.id}`));
+  const { removing, remove } = useUndoableDelete(`/api/leader/disciples/${discipleId}/notes/${note.id}`, "Anotação apagada.");
+  if (removing) return null;
   return (
     <li className="grid gap-1 rounded-lg bg-muted p-3">
       <div className="flex items-center justify-between gap-2">
         <p className="text-sm text-muted-foreground">{formatDay(dayKey(new Date(note.createdAt)))}</p>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            remove.mutate();
-          }}
-        >
-          <SubmitButton variant="ghost" size="icon" pending={remove.isPending} confirmText="Apagar esta anotação?" aria-label="Apagar anotação">
-            {!remove.isPending && <Trash2 aria-hidden />}
-          </SubmitButton>
-        </form>
+        <Button type="button" variant="ghost" size="icon" onClick={remove} aria-label="Apagar anotação">
+          <Trash2 aria-hidden />
+        </Button>
       </div>
       <p className="whitespace-pre-line">{note.text}</p>
-      <FormMessage error={remove.error} />
     </li>
   );
 }

@@ -20,6 +20,7 @@ export async function api<T = unknown>(method: Method, path: string, body?: unkn
       method,
       headers: body === undefined ? undefined : { "content-type": "application/json" },
       body: body === undefined ? undefined : JSON.stringify(body),
+      keepalive: method === "DELETE", // um "apagar" com Desfazer pode ser confirmado quando a página já está fechando (ADR 0038)
     });
   } catch {
     throw new ApiError("Sem conexão com o servidor. Verifique a internet e tente de novo.", 0, "network_error");

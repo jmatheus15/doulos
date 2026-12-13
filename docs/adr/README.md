@@ -40,3 +40,7 @@ Cada decisão relevante fica registrada aqui. Para uma nova, copie `0000-modelo.
 | 0034 | [Relatório do mês do grupo](0034-relatorio-do-mes-do-grupo.md) | Aceito |
 | 0035 | [Monitoramento de erros com aviso por e-mail](0035-monitoramento-de-erros-com-aviso-por-e-mail.md) | Aceito |
 | 0036 | [Modo escuro pelo tema do aparelho ou por escolha](0036-modo-escuro-pelo-tema-do-aparelho-ou-escolha.md) | Aceito |
+| 0037 | [Rascunho automático no aparelho](0037-rascunho-automatico-no-aparelho.md) | Aceito |
+| 0038 | [Avisos curtos com "Desfazer"](0038-avisos-curtos-com-desfazer.md) | Aceito |
+| 0039 | [Tamanho da letra por aparelho](0039-tamanho-da-letra-por-aparelho.md) | Aceito |
+| 0040 | [Revisão automática de acessibilidade](0040-revisao-automatica-de-acessibilidade.md) | Aceito |

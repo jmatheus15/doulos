@@ -8,18 +8,20 @@ import { InviteCodeManager } from "@/components/organisms/group-actions";
 import { EmailReminderToggle } from "@/components/organisms/email-reminder-toggle";
 import { InstallApp } from "@/components/organisms/install-app";
 import { ReminderToggle } from "@/components/organisms/reminder-toggle";
-import { ThemePicker } from "@/components/organisms/theme-picker";
+import { TextSizePicker, ThemePicker } from "@/components/organisms/theme-picker";
 import { mailConfigured } from "@/lib/mail";
 import { requireUser } from "@/lib/session";
 import { getAccount } from "@/lib/services/users";
-import { THEME_COOKIE, parseTheme } from "@/lib/theme";
+import { TEXT_SIZE_COOKIE, THEME_COOKIE, parseTextSize, parseTheme } from "@/lib/theme";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
 export default async function AccountPage() {
   const user = await requireUser();
   const account = await getAccount(user.id);
-  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
+  const jar = await cookies();
+  const theme = parseTheme(jar.get(THEME_COOKIE)?.value);
+  const textSize = parseTextSize(jar.get(TEXT_SIZE_COOKIE)?.value);
 
   return (
     // Formulários numa coluna de leitura, mesmo na área larga do líder
@@ -34,8 +36,9 @@ export default async function AccountPage() {
         <PasswordForm />
       </Section>
 
-      <Section id="aparencia" title="Aparência" description="O modo escuro descansa a vista no devocional da noite. Vale neste aparelho.">
+      <Section id="aparencia" title="Aparência" description="O modo escuro descansa a vista no devocional da noite, e a letra grande facilita a leitura. Vale neste aparelho.">
         <ThemePicker theme={theme} />
+        <TextSizePicker size={textSize} />
       </Section>
 
       <Section id="lembrete" title="Notificações">

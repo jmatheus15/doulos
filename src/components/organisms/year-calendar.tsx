@@ -14,7 +14,13 @@ export function YearCalendar({ days, graceDays = [] }: { days: DayStatus[]; grac
 
   return (
     <div className="grid gap-2">
-      <div className="flex flex-row-reverse overflow-x-auto pb-2">
+      {/* Rola para o lado no celular: com tabIndex, quem usa teclado também consegue rolar (ADR 0040) */}
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label="Calendário do ano, role para ver os meses anteriores"
+        className="flex flex-row-reverse overflow-x-auto rounded-md pb-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+      >
         <div className="flex gap-[3px]" role="img" aria-label={`${total} ${total === 1 ? "devocional" : "devocionais"} nos últimos 12 meses`}>
           {weeks.map((week) => {
             const first = week.find((d) => d.date.endsWith("-01"));

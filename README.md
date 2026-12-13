@@ -44,6 +44,9 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Relatório do mês: devocionais, presença, pedidos e lições por discípulo, com planilha e impressão (ADR 0034) |
 | Líder | Editor da trilha: adapta o texto e a pergunta das lições e cria lições novas só para o grupo (ADR 0033) |
 | Todos | Modo escuro: segue o tema do celular ou fica fixo em claro/escuro (ADR 0036) |
+| Todos | Letra grande em Minha conta → Aparência, por aparelho (ADR 0039) |
+| Todos | Rascunho automático: a reflexão e a resposta da lição voltam se a internet cair ou o app fechar (ADR 0037) |
+| Todos | Apagar pedido ou anotação com "Desfazer" no lugar da janela de confirmação (ADR 0038) |
 | Sistema | Erros inesperados registrados e avisados por e-mail, no máximo um por dia por erro (ADR 0035) |
 
 ## Tecnologias
@@ -113,7 +116,7 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro e o líder no celular: relatório, trilha do grupo e modo escuro). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
 
 ```bash
 npx playwright install chromium   # só na primeira vez
@@ -133,6 +136,7 @@ npm run e2e
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail-editor.test.ts` | Editor da trilha: adaptar e voltar ao original, lição nova, limite, IDOR entre líderes, 401/403/404/422 |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
+| `tests/usability-ui.test.tsx` | Desfazer (cancela o DELETE, confirma uma vez só, keepalive), rascunhos apagados ao sair, letra grande (cookie, classe, rem) e grupo de rádio do tema |
 | `tests/report-theme-ui.test.tsx` | Relatório na tela (XSS, porcentagens), modo escuro (cookie, classe, CSS), parágrafos da lição e largura da página no celular |
 | `tests/monitoring.test.ts` | Erros: agrupamento, um e-mail por dia, limite diário, sem token na rota, rota do navegador |
 | `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |

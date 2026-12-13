@@ -7,15 +7,21 @@ import { SubmitButton } from "@/components/atoms/submit-button";
 import { Button } from "@/components/atoms/ui/button";
 import { Textarea } from "@/components/atoms/ui/textarea";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { useUndoableDelete } from "@/hooks/use-undoable-delete";
 import { api } from "@/lib/api/client";
+import { useToast } from "@/store/toast";
 import type { PrayerDTO } from "@/types";
 
-/** Ações do dono sobre um pedido: atualizar, marcar respondido/reabrir e apagar (com confirmação). */
+/** Ações do dono sobre um pedido: atualizar, marcar respondido/reabrir e apagar, com "Desfazer" (ADR 0038). */
 export function PrayerActions({ prayer }: { prayer: PrayerDTO }) {
   const [writing, setWriting] = useState(false);
   const [text, setText] = useState("");
-  const answer = useApiMutation(() => api("PATCH", `/api/prayers/${prayer.id}`, { answered: !prayer.answered }));
-  const remove = useApiMutation(() => api("DELETE", `/api/prayers/${prayer.id}`));
+  const show = useToast((s) => s.show);
+  const reopen = useApiMutation(() => api("PATCH", `/api/prayers/${prayer.id}`, { answered: false }));
+  const answer = useApiMutation(() => api("PATCH", `/api/prayers/${prayer.id}`, { answered: !prayer.answered }), {
+    onSuccess: () => !prayer.answered && show({ message: "Pedido marcado como respondido. Glória a Deus!", undo: () => reopen.mutate() }),
+  });
+  const { removing, remove } = useUndoableDelete(`/api/prayers/${prayer.id}`, "Pedido de oração apagado.");
   const update = useApiMutation(() => api("POST", `/api/prayers/${prayer.id}/updates`, { text }), {
     onSuccess: () => {
       setText("");
@@ -24,7 +30,7 @@ export function PrayerActions({ prayer }: { prayer: PrayerDTO }) {
   });
 
   return (
-    <div className="grid gap-2">
+    <div className="grid gap-2" data-removing={removing || undefined}>
       {writing && (
         <form
           className="grid gap-2"
@@ -74,19 +80,11 @@ export function PrayerActions({ prayer }: { prayer: PrayerDTO }) {
             {prayer.answered ? "Reabrir" : "Deus respondeu"}
           </SubmitButton>
         </form>
-        <form
-          className="ml-auto"
-          onSubmit={(e) => {
-            e.preventDefault();
-            remove.mutate();
-          }}
-        >
-          <SubmitButton variant="ghost" size="sm" pending={remove.isPending} confirmText="Apagar este pedido de oração? Não dá para desfazer." className="text-destructive">
-            <Trash2 aria-hidden /> Apagar
-          </SubmitButton>
-        </form>
+        <Button type="button" variant="ghost" size="sm" onClick={remove} className="ml-auto text-destructive">
+          <Trash2 aria-hidden /> Apagar
+        </Button>
       </div>
-      <FormMessage error={answer.error ?? remove.error ?? update.error} success={update.isSuccess ? "Atualização enviada." : null} />
+      <FormMessage error={answer.error ?? reopen.error ?? update.error} success={update.isSuccess ? "Atualização enviada." : null} />
     </div>
   );
 }

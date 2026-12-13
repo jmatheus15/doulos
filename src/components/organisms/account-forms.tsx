@@ -7,6 +7,7 @@ import { SubmitButton } from "@/components/atoms/submit-button";
 import { Input } from "@/components/atoms/ui/input";
 import { Field } from "@/components/molecules/field";
 import { useApiMutation } from "@/hooks/use-api-mutation";
+import { clearDrafts } from "@/hooks/use-draft";
 import { api } from "@/lib/api/client";
 import type { AccountDTO, Role } from "@/types";
 
@@ -90,7 +91,12 @@ const consequence: Record<Role, string> = {
 
 export function DeleteAccountForm({ role }: { role: Role }) {
   const [password, setPassword] = useState("");
-  const remove = useApiMutation(() => api("DELETE", "/api/me", { password }), { onSuccess: () => signOut({ callbackUrl: "/" }) });
+  const remove = useApiMutation(() => api("DELETE", "/api/me", { password }), {
+    onSuccess: () => {
+      clearDrafts();
+      signOut({ callbackUrl: "/" });
+    },
+  });
   return (
     <form className="grid gap-4" onSubmit={submit(() => remove.mutate())}>
       <p>{consequence[role]}</p>

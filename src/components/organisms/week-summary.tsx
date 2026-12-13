@@ -50,23 +50,26 @@ export function WeekSummary({ summary }: { summary: WeeklySummary }) {
           </div>
         ))}
       </div>
-      <table className="sr-only">
-        <caption>Quantos discípulos fizeram o devocional em cada dia, de {disciples}</caption>
-        <thead>
-          <tr>
-            <th scope="col">Dia</th>
-            <th scope="col">Fizeram</th>
-          </tr>
-        </thead>
-        <tbody>
-          {days.map((d) => (
-            <tr key={d.date}>
-              <th scope="row">{formatDay(d.date)}</th>
-              <td>{d.done}</td>
+      {/* sr-only no div, não na tabela: a tabela ignora a largura de 1px e alargava a página no celular */}
+      <div className="sr-only">
+        <table>
+          <caption>Quantos discípulos fizeram o devocional em cada dia, de {disciples}</caption>
+          <thead>
+            <tr>
+              <th scope="col">Dia</th>
+              <th scope="col">Fizeram</th>
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody>
+            {days.map((d) => (
+              <tr key={d.date}>
+                <th scope="row">{formatDay(d.date)}</th>
+                <td>{d.done}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
       {ranking.length > 0 && (
         <div className="grid gap-2">

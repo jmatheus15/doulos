@@ -113,7 +113,7 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro e o líder no celular: relatório, trilha do grupo e modo escuro). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
 
 ```bash
 npx playwright install chromium   # só na primeira vez
@@ -133,6 +133,7 @@ npm run e2e
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail-editor.test.ts` | Editor da trilha: adaptar e voltar ao original, lição nova, limite, IDOR entre líderes, 401/403/404/422 |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
+| `tests/report-theme-ui.test.tsx` | Relatório na tela (XSS, porcentagens), modo escuro (cookie, classe, CSS), parágrafos da lição e largura da página no celular |
 | `tests/monitoring.test.ts` | Erros: agrupamento, um e-mail por dia, limite diário, sem token na rota, rota do navegador |
 | `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |
 | `tests/notifications.test.ts` | Avisos de cuidado: quem recebe, quando não repete, sem texto privado e sem quebrar a ação |

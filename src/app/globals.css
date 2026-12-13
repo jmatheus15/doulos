@@ -2,7 +2,20 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
-@custom-variant dark (&:is(.dark *));
+/*
+ * Modo escuro (ADR 0036): segue o tema do aparelho, a não ser que a pessoa escolha "claro" ou "escuro" em
+ * Minha conta. A escolha vira a classe .light ou .dark no <html>, posta pelo servidor (sem piscar).
+ */
+@custom-variant dark {
+  &:where(.dark, .dark *) {
+    @slot;
+  }
+  @media (prefers-color-scheme: dark) {
+    &:where(html:not(.light), html:not(.light) *) {
+      @slot;
+    }
+  }
+}
 
 @theme inline {
   --color-background: var(--background);
@@ -91,41 +104,36 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+  color-scheme: light;
+
+  /* Noite: o mesmo índigo, a chama e a folha, sobre um fundo azul-escuro (contraste AA nos textos) */
+  @variant dark {
+    --background: #12101f;
+    --foreground: #ebe9f5;
+    --card: #1b1830;
+    --card-foreground: #ebe9f5;
+    --popover: #1b1830;
+    --popover-foreground: #ebe9f5;
+    --primary: #a99cf0;
+    --primary-foreground: #14112a;
+    --secondary: #25213d;
+    --secondary-foreground: #ebe9f5;
+    --muted: #25213d;
+    --muted-foreground: #aaa5c4;
+    --accent: #2b2647;
+    --accent-foreground: #ebe9f5;
+    --destructive: #f0835a;
+    --border: #2e2a47;
+    --input: #3d3860;
+    --ring: #8b7fe0;
+    --flame: #f0a33a;
+    --flame-soft: #3a2a12;
+    --leaf: #4fae84;
+    --leaf-soft: #17352a;
+    color-scheme: dark;
+  }
 }
 
-.dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
-}
 
 @layer base {
   * {

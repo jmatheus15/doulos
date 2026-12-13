@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import { LogoutButton } from "@/components/atoms/logout-button";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { Section, SectionHeader } from "@/components/molecules/section-header";
@@ -7,14 +8,18 @@ import { InviteCodeManager } from "@/components/organisms/group-actions";
 import { EmailReminderToggle } from "@/components/organisms/email-reminder-toggle";
 import { InstallApp } from "@/components/organisms/install-app";
 import { ReminderToggle } from "@/components/organisms/reminder-toggle";
+import { ThemePicker } from "@/components/organisms/theme-picker";
+import { mailConfigured } from "@/lib/mail";
 import { requireUser } from "@/lib/session";
 import { getAccount } from "@/lib/services/users";
+import { THEME_COOKIE, parseTheme } from "@/lib/theme";
 
 export const metadata: Metadata = { title: "Minha conta" };
 
 export default async function AccountPage() {
   const user = await requireUser();
   const account = await getAccount(user.id);
+  const theme = parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
   return (
     // Formulários numa coluna de leitura, mesmo na área larga do líder
@@ -29,10 +34,29 @@ export default async function AccountPage() {
         <PasswordForm />
       </Section>
 
+      <Section id="aparencia" title="Aparência" description="O modo escuro descansa a vista no devocional da noite. Vale neste aparelho.">
+        <ThemePicker theme={theme} />
+      </Section>
+
       <Section id="lembrete" title="Notificações">
         <ReminderToggle role={account.role} />
         {account.role === "disciple" && <EmailReminderToggle enabled={account.emailReminders} email={account.email} />}
       </Section>
+
+      {account.role === "leader" && (
+        // O líder confere aqui se o e-mail do app foi configurado na Vercel (docs/email.md)
+        <Section id="email-app" title="E-mail do app" description={'Usado no "Esqueci minha senha", no lembrete por e-mail e nos avisos de erro.'}>
+          {mailConfigured() ? (
+            <p role="status" className="rounded-lg bg-leaf-soft p-3 text-sm">
+              <strong className="font-semibold">Ligado.</strong> Os e-mails saem de <span className="break-all">{process.env.GMAIL_USER}</span>.
+            </p>
+          ) : (
+            <p role="status" className="rounded-lg bg-flame-soft p-3 text-sm">
+              <strong className="font-semibold">Desligado.</strong> Ainda falta configurar a conta Gmail do grupo na Vercel. O passo a passo está em docs/email.md, no repositório.
+            </p>
+          )}
+        </Section>
+      )}
 
       {account.role === "leader" ? (
         <Section id="grupo" title="Convite do grupo" description="Quem se cadastrar com este código entra no seu grupo.">

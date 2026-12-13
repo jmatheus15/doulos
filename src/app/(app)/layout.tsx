@@ -12,6 +12,8 @@ const navByRole: Record<"disciple" | "leader", NavLink[]> = {
   ],
   leader: [
     { href: "/lider", label: "Grupo", icon: "group" },
+    { href: "/lider/relatorio", label: "Relatório", icon: "report" },
+    { href: "/lider/trilha", label: "Trilha", icon: "trail" },
     { href: "/lider/oracao", label: "Oração", icon: "prayer" },
     { href: "/conta", label: "Conta", icon: "account" },
   ],

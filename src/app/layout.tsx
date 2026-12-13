@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
+import { cookies } from "next/headers";
 import { Bricolage_Grotesque, Geist_Mono, Literata } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
+import { THEME_COLORS, THEME_COOKIE, parseTheme } from "@/lib/theme";
 
 // Interface com personalidade e legível no celular; serifa de leitura só para o que é "palavra": versículo e reflexões.
 const sans = Bricolage_Grotesque({ variable: "--font-sans", subsets: ["latin"] });
@@ -16,12 +18,25 @@ export const metadata: Metadata = {
   appleWebApp: { capable: true, title: "Doulos", statusBarStyle: "default" },
 };
 
-// Cor da barra de status = fundo do cabeçalho; viewport-fit=cover libera env(safe-area-inset-*) para as abas (ADR 0024)
-export const viewport: Viewport = { themeColor: "#f7f6fb", viewportFit: "cover" };
+const theme = async () => parseTheme((await cookies()).get(THEME_COOKIE)?.value);
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+// Cor da barra de status = fundo do cabeçalho, no tema em uso (ADR 0036); viewport-fit=cover libera env(safe-area-inset-*) para as abas (ADR 0024)
+export async function generateViewport(): Promise<Viewport> {
+  const t = await theme();
+  const themeColor =
+    t === "system"
+      ? [
+          { media: "(prefers-color-scheme: light)", color: THEME_COLORS.light },
+          { media: "(prefers-color-scheme: dark)", color: THEME_COLORS.dark },
+        ]
+      : THEME_COLORS[t];
+  return { themeColor, viewportFit: "cover" };
+}
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const t = await theme();
   return (
-    <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${mono.variable} h-full bg-background font-sans antialiased`}>
+    <html lang="pt-BR" className={`${sans.variable} ${serif.variable} ${mono.variable} ${t === "system" ? "" : t} h-full bg-background font-sans antialiased`}>
       <body className="flex min-h-full flex-col">
         <Providers>{children}</Providers>
       </body>

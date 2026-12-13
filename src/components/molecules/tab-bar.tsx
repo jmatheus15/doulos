@@ -2,11 +2,11 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, HandHeart, Route, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
+import { BookOpen, ChartColumn, HandHeart, Route, Sun, UserRound, Users, type LucideIcon } from "lucide-react";
 import { activeLink, type NavIcon, type NavLink } from "@/lib/nav";
 import { cn } from "@/lib/utils";
 
-const icons: Record<NavIcon, LucideIcon> = { today: Sun, diary: BookOpen, trail: Route, prayer: HandHeart, account: UserRound, group: Users };
+const icons: Record<NavIcon, LucideIcon> = { today: Sun, diary: BookOpen, trail: Route, prayer: HandHeart, account: UserRound, group: Users, report: ChartColumn };
 
 /** Navegação por abas no rodapé, só no celular (ADR 0024). No computador, a navegação fica no cabeçalho. */
 export function TabBar({ links }: { links: NavLink[] }) {
@@ -14,7 +14,7 @@ export function TabBar({ links }: { links: NavLink[] }) {
   return (
     <nav
       aria-label="Principal"
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 print:hidden pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
     >
       <ul className="mx-auto grid max-w-md" style={{ gridTemplateColumns: `repeat(${links.length}, minmax(0, 1fr))` }}>
         {links.map((l) => {

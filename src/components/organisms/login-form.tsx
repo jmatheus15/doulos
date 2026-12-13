@@ -45,7 +45,7 @@ export function LoginForm() {
       className="grid gap-4"
     >
       {params.get("cadastro") === "ok" && (
-        <p role="status" className="rounded-md bg-emerald-50 p-3 text-sm text-emerald-800">
+        <p role="status" className="rounded-md bg-leaf-soft p-3 text-sm text-leaf">
           Conta criada! Entre com seu e-mail e senha.
         </p>
       )}

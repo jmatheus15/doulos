@@ -1,5 +1,5 @@
 /** Ícones da navegação, por nome: o layout (servidor) não pode passar componentes para o cliente. */
-export type NavIcon = "today" | "diary" | "trail" | "prayer" | "account" | "group";
+export type NavIcon = "today" | "diary" | "trail" | "prayer" | "account" | "group" | "report";
 export type NavLink = { href: string; label: string; icon: NavIcon };
 
 /** A rota mais longa que casa com o caminho atual é a ativa (/discipulo vs /discipulo/oracao). */

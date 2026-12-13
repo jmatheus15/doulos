@@ -66,7 +66,7 @@ export function VisitorList({ visitors, meetingDate, invite }: { visitors: Visit
 
       {others.length > 0 && (
         <details className="group grid gap-3">
-          <summary className="cursor-pointer rounded-md text-sm font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
+          <summary className="cursor-pointer rounded-md text-sm pointer-coarse:py-2.5 font-medium text-primary focus-visible:outline-2 focus-visible:outline-ring">
             Entraram no grupo ou arquivados ({others.length})
           </summary>
           <ul className="mt-3 grid gap-3">
@@ -189,7 +189,7 @@ export function VisitorCard({ visitor: v, meetingDate, invite, compact = false }
 
       {!compact && (
         <details>
-          <summary className="cursor-pointer rounded-md text-sm text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">Mais opções</summary>
+          <summary className="cursor-pointer rounded-md text-sm pointer-coarse:py-2.5 text-muted-foreground focus-visible:outline-2 focus-visible:outline-ring">Mais opções</summary>
           <div className="mt-2 flex flex-wrap gap-2">
             {v.status === "active" && invite && (
               <a href={whatsappInvite(v.name, invite.code, invite.signupUrl)} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: "outline", size: "sm" })}>

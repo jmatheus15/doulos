@@ -27,8 +27,8 @@ test("Vou no encontro, visitante na presença, jornada e hora do lembrete", asyn
   await next.locator("summary").click();
   await expect(next.getByText(/Vão:/).locator("..")).toContainText("Bruno Lima");
 
-  const attendance = page.locator("section").filter({ has: page.getByLabel("Visitante novo: nome") });
-  await attendance.getByLabel("Visitante novo: nome").fill("Kátia Reis");
+  const attendance = page.locator("section").filter({ has: page.getByLabel("Nome do visitante novo") });
+  await attendance.getByLabel("Nome do visitante novo").fill("Kátia Reis");
   await attendance.getByRole("button", { name: "Adicionar" }).click();
   await expect(attendance.getByRole("checkbox", { name: "Kátia Reis" })).toBeChecked();
   await attendance.getByRole("button", { name: "Salvar encontro" }).click();

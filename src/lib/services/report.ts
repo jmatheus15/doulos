@@ -7,7 +7,7 @@ import { Devotional } from "@/models/Devotional";
 import { LessonProgress } from "@/models/LessonProgress";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
-import type { MonthlyReport } from "@/types";
+import type { GroupTrend, MonthlyReport } from "@/types";
 
 const nextMonth = (m: string) => addDays(`${m}-28`, 7).slice(0, 7); // dia 28 + 7 sempre cai no mês seguinte
 const prevMonth = (m: string) => addDays(`${m}-01`, -1).slice(0, 7);
@@ -85,4 +85,37 @@ export function reportCsv(r: MonthlyReport): string {
   const rows = r.disciples.map((d) => [d.name, d.devotionals, d.attended, d.prayersOpened, d.prayersAnswered, d.lessons]);
   const total = ["Total do grupo", r.totals.devotionals, r.totals.attended, r.totals.prayersOpened, r.totals.prayersAnswered, r.totals.lessons];
   return "﻿" + [head, ...rows, total].map((row) => row.map(cell).join(";")).join("\r\n") + "\r\n";
+}
+
+export const TREND_WEEKS = 12;
+
+/**
+ * Tendência do grupo nas últimas 12 semanas (ADR 0047): constância (dias com devocional ÷ dias possíveis)
+ * e presença nos encontros da semana. Como o relatório do mês, conta só quem está no grupo hoje.
+ */
+export async function getGroupTrend(leaderId: string, today = dayKey(), weeks = TREND_WEEKS): Promise<GroupTrend> {
+  await connectDB();
+  const ids = await User.find({ leader: leaderId, role: "disciple" }).distinct("_id");
+  const first = addDays(today, -weeks * 7 + 1);
+  const [devs, meetings] = await Promise.all([
+    Devotional.find({ user: { $in: ids }, date: { $gte: first, $lte: today } }).select("date").lean(),
+    Attendance.find({ leader: leaderId, date: { $gte: first, $lte: today } }).select("date present").lean(),
+  ]);
+  const members = new Set(ids.map(String));
+  return {
+    weeks: Array.from({ length: weeks }, (_, i) => {
+      const start = addDays(first, i * 7);
+      const end = addDays(start, 6);
+      const inWeek = (d: string) => d >= start && d <= end;
+      const done = devs.filter((d) => inWeek(d.date)).length;
+      const held = meetings.filter((m) => inWeek(m.date));
+      const attended = held.reduce((n, m) => n + m.present.filter((p) => members.has(String(p))).length, 0);
+      return {
+        start,
+        end,
+        constancy: ids.length ? done / (ids.length * 7) : 0,
+        attendance: held.length && ids.length ? attended / (held.length * ids.length) : null,
+      };
+    }),
+  };
 }

@@ -1,13 +1,15 @@
 import type { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { addDays, dayKey } from "@/lib/dates";
+import { addDays, dayKey, formatLongDay } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { mailConfigured, sendMail, siteUrl } from "@/lib/mail";
+import { getLeaderToday, upcomingBirthdays } from "@/lib/services/leader-today";
 import { notify, pushConfigured, sendPush } from "@/lib/services/notify";
 import { parse, pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
 import { PushSubscription } from "@/models/PushSubscription";
 import { User } from "@/models/User";
+import type { GroupMeeting, LeaderToday } from "@/types";
 
 /** Guarda (ou move para este usuário) a inscrição de push de um aparelho. */
 export async function subscribePush(userId: string, input: unknown): Promise<void> {
@@ -47,6 +49,7 @@ export async function sendDailyReminders() {
     ...(push ? await pushReminders(pending) : {}),
     ...(mail ? await emailReminders(pending) : {}),
     ...(push ? await meetingReminders() : {}),
+    ...(await leaderDigests({ push, mail })),
   };
 }
 
@@ -83,4 +86,55 @@ async function emailReminders(pending: Types.ObjectId[]) {
   );
   const emailsSent = results.filter((r) => r.status === "fulfilled").length;
   return { emails: users.length, emailsSent, emailsFailed: users.length - emailsSent };
+}
+
+const plural = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
+
+/** Texto do resumo de domingo do líder (ADR 0046), sem nome nem conteúdo: aparece na tela de bloqueio. "" = nada a dizer. */
+export function digestText(t: LeaderToday, meeting: GroupMeeting | null, today = dayKey()): string {
+  const due = t.followUps.filter((f) => f.followUpOn <= addDays(today, 7)).length;
+  const parts = [
+    t.inbox.length && plural(t.inbox.length, "item para responder", "itens para responder"),
+    t.alerts.length && plural(t.alerts.length, "pessoa precisa de atenção", "pessoas precisam de atenção"),
+    due && plural(due, "próximo passo nesta semana", "próximos passos nesta semana"),
+    t.birthdays.filter((b) => b.inDays <= 7).length && plural(t.birthdays.filter((b) => b.inDays <= 7).length, "aniversário", "aniversários"),
+  ].filter(Boolean);
+  const when = meeting && meeting.date <= addDays(today, 7) ? `Encontro ${formatLongDay(meeting.date).toLowerCase()}, às ${meeting.time}.` : "";
+  return [parts.length ? `${parts.join(", ")}.` : "", when].filter(Boolean).join(" ").replace(/^./, (c) => c.toUpperCase());
+}
+
+const isSunday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay() === 0;
+
+/**
+ * No cron das 20h (ADR 0043 e 0046): todo dia, avisa o líder dos aniversários de hoje;
+ * no domingo, manda o resumo da semana por notificação e, se o e-mail estiver ligado, por e-mail.
+ */
+export async function leaderDigests({ push, mail }: { push: boolean; mail: boolean }, today = dayKey()) {
+  await connectDB();
+  const leaders = await User.find({ role: "leader" }).select("name email meeting").lean();
+  let birthdays = 0;
+  let digests = 0;
+  for (const l of leaders) {
+    const id = String(l._id);
+    const todays = await upcomingBirthdays(id, today, 0);
+    if (push && todays.length) {
+      await notify([id], { title: `Hoje é aniversário de ${todays.map((b) => b.name.split(" ")[0]).join(" e ")}`, body: "Que tal mandar uma mensagem?", url: "/lider" });
+      birthdays++;
+    }
+    if (!isSunday(today)) continue;
+    const m = l.meeting;
+    const meeting = m?.date && m.time && m.place && m.date >= today ? { date: m.date, time: m.time, place: m.place } : null;
+    const text = digestText(await getLeaderToday(id, today), meeting, today);
+    if (!text) continue;
+    if (push) await notify([id], { title: "Sua semana no grupo", body: text, url: "/lider" });
+    if (mail) {
+      await sendMail({
+        to: l.email,
+        subject: "Sua semana no grupo",
+        text: [`Olá, ${l.name.split(" ")[0]}!`, "", text, "", `Abra o painel: ${siteUrl()}/lider`].join("\n"),
+      }).catch((error) => console.error("Falha ao enviar o resumo do líder", error));
+    }
+    digests++;
+  }
+  return { leaderBirthdays: birthdays, leaderDigests: digests };
 }

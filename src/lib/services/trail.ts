@@ -106,7 +106,7 @@ export async function completeLesson(userId: string, slug: string, input: unknow
   const { answer } = parse(lessonAnswerSchema, input);
   const res = await LessonProgress.updateOne(
     { user: userId, lesson: slug },
-    { $set: { answer }, $setOnInsert: { completedAt: new Date() } },
+    { $set: { answer, leaderSeen: false }, $setOnInsert: { completedAt: new Date() } }, // resposta nova ou editada volta para a caixa do líder (ADR 0041)
     { upsert: true },
   );
   if (res.upsertedCount === 1) {

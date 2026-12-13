@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { BOOK_NAMES, type Book } from "@/lib/bible";
-import { dayKey } from "@/lib/dates";
+import { addDays, dayKey } from "@/lib/dates";
+import { JOURNEY_STEPS } from "@/lib/journey";
 import { ValidationError } from "@/lib/errors";
 import { TRAIL } from "@/lib/trail";
 
@@ -25,6 +26,12 @@ const newPassword = z
   .regex(/[A-Za-z]/, "A senha precisa de letras")
   .regex(/\d/, "A senha precisa de números");
 
+// Data real no formato YYYY-MM-DD (2026-02-30 não passa)
+const isoDate = z
+  .string({ error: "Informe a data" })
+  .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
+  .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Data inválida");
+
 const inviteCode = z.string({ error: "Informe o código de convite" }).trim().toUpperCase().max(12, "Código de convite inválido");
 
 export const registerSchema = z
@@ -45,8 +52,12 @@ export const profileSchema = z
     name: name.optional(),
     emailReminders: z.boolean({ error: "Informe emailReminders como true ou false" }).optional(),
     onboarded: z.literal(true, { error: "Informe onboarded como true" }).optional(), // boas-vindas vistas (ADR 0030)
+    // Data de nascimento (ADR 0043): "" apaga
+    birthDate: z
+      .union([z.literal(""), isoDate.refine((d) => d >= "1900-01-01" && d <= dayKey(), "Data de nascimento inválida")], { error: "Data de nascimento inválida" })
+      .optional(),
   })
-  .refine((d) => d.name !== undefined || d.emailReminders !== undefined || d.onboarded !== undefined, { message: "Nada para alterar" });
+  .refine((d) => Object.values(d).some((v) => v !== undefined), { message: "Nada para alterar" });
 
 export const forgotPasswordSchema = z.object({ email });
 
@@ -103,15 +114,34 @@ export const readingSchema = z
 
 export const noteSchema = z.object({
   text: z.string({ error: "Escreva a anotação" }).trim().min(1, "Escreva a anotação").max(2000, "Anotação muito longa (máx. 2000)"),
+  // Próximo passo (ADR 0043): voltar a falar nesse dia, de hoje até um ano
+  followUpOn: isoDate.refine((d) => d >= dayKey() && d <= addDays(dayKey(), 365), "Escolha uma data entre hoje e daqui a um ano").optional(),
+});
+
+export const notePatchSchema = z.object({ done: z.boolean({ error: "Informe done como true ou false" }) });
+
+/** "Quero conversar" (ADR 0042): o recado é opcional e curto. */
+export const talkRequestSchema = z.object({
+  note: z.string({ error: "Recado inválido" }).trim().max(300, "Recado muito longo (máx. 300)").default(""),
+});
+
+const objectId = z.string({ error: "Item inválido" }).regex(/^[a-f0-9]{24}$/, "Item inválido");
+
+/** Tirar da caixa "Para responder" (ADR 0041): um item ou tudo de uma vez. */
+export const inboxSeenSchema = z.union(
+  [z.object({ all: z.literal(true) }), z.object({ kind: z.enum(["devotional", "prayer", "lesson"], { error: "Tipo inválido" }), id: objectId })],
+  { error: "Informe o item (kind e id) ou all: true" },
+);
+
+export const highlightSchema = z.object({ highlight: z.boolean({ error: "Informe highlight como true ou false" }) });
+
+/** Etapa da jornada do discípulo (ADR 0044): "" tira a etapa. */
+export const journeySchema = z.object({
+  step: z.enum(JOURNEY_STEPS.map((s) => s.id) as [string, ...string[]], { error: "Etapa inválida" }),
+  date: z.union([z.literal(""), isoDate.refine((d) => d >= "1900-01-01" && d <= dayKey(), "Escolha uma data até hoje")], { error: "Data inválida" }),
 });
 
 export const prayingSchema = z.object({ praying: z.boolean({ error: "Informe praying como true ou false" }) });
-
-// Data real no formato YYYY-MM-DD (2026-02-30 não passa)
-const isoDate = z
-  .string({ error: "Informe a data" })
-  .regex(/^\d{4}-\d{2}-\d{2}$/, "Data inválida")
-  .refine((d) => !Number.isNaN(Date.parse(`${d}T00:00:00Z`)) && new Date(`${d}T00:00:00Z`).toISOString().startsWith(d), "Data inválida");
 
 export const meetingSchema = z.object({
   date: isoDate.refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
@@ -144,6 +174,8 @@ export const attendanceSchema = z.object({
   present: z
     .array(z.string({ error: "Lista de presença inválida" }).regex(/^[a-f0-9]{24}$/, "Lista de presença inválida"), { error: "Lista de presença inválida" })
     .max(200, "Lista de presença inválida"),
+  // O que o grupo estudou e decidiu (ADR 0045)
+  summary: z.string({ error: "Registro inválido" }).trim().max(2000, "Registro muito longo (máx. 2000)").optional(),
 });
 
 export const prayerUpdateSchema = z.object({

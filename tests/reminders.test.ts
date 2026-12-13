@@ -123,8 +123,10 @@ describe("lembrete diário", () => {
 
     const r = await sendDailyReminders();
     expect(r).toMatchObject({ subscriptions: 1, sent: 1, removed: 0, failed: 0 });
-    expect(push.sendNotification).toHaveBeenCalledTimes(1);
-    const [target, payload] = push.sendNotification.mock.calls[0];
+    // No domingo o líder também recebe o resumo da semana (ADR 0046): aqui só contam os lembretes de devocional
+    const reminders = push.sendNotification.mock.calls.filter(([, payload]) => JSON.parse(payload).title === REMINDER.title);
+    expect(reminders).toHaveLength(1);
+    const [target, payload] = reminders[0];
     expect(target.endpoint).toBe(sub(2).endpoint);
     expect(JSON.parse(payload)).toEqual(REMINDER);
   });

@@ -1,9 +1,10 @@
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { computeStreak, dayKey } from "@/lib/dates";
+import { computeStreak, dayKey, lastDays } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { getOverview } from "@/lib/services/devotionals";
 import { attendanceOf } from "@/lib/services/attendance";
+import { getTimeline } from "@/lib/services/journey";
 import { listNotes } from "@/lib/services/notes";
 import { listPrayers } from "@/lib/services/prayers";
 import { getTrailProgress } from "@/lib/services/trail";
@@ -38,6 +39,7 @@ export async function getLeaderDashboard(leaderId: string) {
       doneToday: s.doneToday,
       streak: s.current,
       lastDate: keys.length ? keys.sort().at(-1)! : null,
+      week: lastDays(keys, 7, today).map((d) => d.done),
     };
   });
 
@@ -49,18 +51,31 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
   if (!isValidObjectId(discipleId)) return null;
   await connectDB();
   const disciple = await User.findOne({ _id: discipleId, leader: leaderId, role: "disciple" })
-    .select("name email")
+    .select("name email birthDate talkRequest journey")
     .lean();
   if (!disciple) return null;
   const id = String(disciple._id);
-  const [overview, prayers, notes, trail, attendance] = await Promise.all([
+  const [overview, prayers, notes, trail, attendance, timeline] = await Promise.all([
     getOverview(id, 30, "leader"),
     listPrayers(id),
     listNotes(leaderId, id),
     getTrailProgress(leaderId, id),
     attendanceOf(leaderId, id),
+    getTimeline(leaderId, id),
   ]);
-  return { name: disciple.name, email: disciple.email, prayers, notes, trail, attendance, ...overview };
+  return {
+    name: disciple.name,
+    email: disciple.email,
+    prayers,
+    notes,
+    trail,
+    attendance,
+    birthDate: disciple.birthDate ?? null,
+    talkRequest: disciple.talkRequest ? { at: disciple.talkRequest.at.toISOString(), note: disciple.talkRequest.note ?? "" } : null,
+    journey: disciple.journey ?? [],
+    timeline,
+    ...overview,
+  };
 }
 
 /**
@@ -70,7 +85,7 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
 export async function removeDisciple(leaderId: string, discipleId: unknown): Promise<void> {
   if (!isValidObjectId(discipleId)) throw new NotFoundError("Discípulo não encontrado");
   await connectDB();
-  const res = await User.updateOne({ _id: discipleId, leader: leaderId, role: "disciple" }, { $unset: { leader: 1 } });
+  const res = await User.updateOne({ _id: discipleId, leader: leaderId, role: "disciple" }, { $unset: { leader: 1, talkRequest: 1 } });
   if (res.matchedCount !== 1) throw new NotFoundError("Discípulo não encontrado");
   await Note.deleteMany({ leader: leaderId, disciple: String(discipleId) });
   await Attendance.updateMany({ leader: leaderId }, { $pull: { present: String(discipleId) } });

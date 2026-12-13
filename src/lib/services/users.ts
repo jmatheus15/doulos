@@ -100,7 +100,7 @@ export async function findSessionUser(id: unknown, version = 0): Promise<Session
 
 export async function getAccount(userId: string): Promise<AccountDTO> {
   await connectDB();
-  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders onboardedAt").populate<{ leader: { name: string } | null }>("leader", "name").lean();
+  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders onboardedAt birthDate talkRequest").populate<{ leader: { name: string } | null }>("leader", "name").lean();
   if (!u) throw new NotFoundError("Conta não encontrada");
   return {
     id: String(u._id),
@@ -111,16 +111,26 @@ export async function getAccount(userId: string): Promise<AccountDTO> {
     leaderName: u.leader?.name ?? null,
     emailReminders: !!u.emailReminders,
     onboarded: !!u.onboardedAt,
+    birthDate: u.birthDate ?? null,
+    talkRequest: u.talkRequest ? { at: u.talkRequest.at.toISOString(), note: u.talkRequest.note ?? "" } : null,
   };
 }
 
 export async function updateProfile(userId: string, input: unknown): Promise<AccountDTO> {
-  const { name, emailReminders, onboarded } = parse(profileSchema, input);
+  const { name, emailReminders, onboarded, birthDate } = parse(profileSchema, input);
   await connectDB();
   // Só os campos enviados; o resto do corpo é ignorado (mass assignment)
   await User.updateOne(
     { _id: userId },
-    { $set: { ...(name !== undefined && { name }), ...(emailReminders !== undefined && { emailReminders }), ...(onboarded && { onboardedAt: new Date() }) } },
+    {
+      $set: {
+        ...(name !== undefined && { name }),
+        ...(emailReminders !== undefined && { emailReminders }),
+        ...(onboarded && { onboardedAt: new Date() }),
+        ...(birthDate && { birthDate }),
+      },
+      ...(birthDate === "" && { $unset: { birthDate: 1 } }),
+    },
   );
   return getAccount(userId);
 }
@@ -168,7 +178,8 @@ export async function joinGroup(userId: string, input: unknown): Promise<Account
   await connectDB();
   const leader = await User.findOne({ inviteCode, role: "leader" }).select("_id");
   if (!leader) throw new ValidationError("Código de convite inválido");
-  await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id } });
+  // O pedido de conversa era para o líder anterior (ADR 0042)
+  await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id }, $unset: { talkRequest: 1 } });
   // Trocou de grupo: as anotações do líder anterior sobre ele somem (ADR 0021)
   await Note.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
   await Attendance.updateMany({ present: userId, leader: { $ne: leader._id } }, { $pull: { present: userId } });

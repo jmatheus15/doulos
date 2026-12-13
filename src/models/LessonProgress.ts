@@ -7,6 +7,7 @@ const lessonProgressSchema = new Schema(
     lesson: { type: String, required: true }, // slug em src/lib/trail.ts
     answer: { type: String, required: true },
     completedAt: { type: Date, required: true },
+    leaderSeen: { type: Boolean, default: false }, // saiu da caixa "Para responder" do líder (ADR 0041)
   },
   { timestamps: true },
 );

@@ -13,20 +13,21 @@ export async function getAttendanceMeeting(leaderId: string): Promise<Attendance
   await connectDB();
   const m = (await User.findById(leaderId).select("meeting").lean())?.meeting;
   if (!m?.date || !m.time || !m.place || m.date > dayKey()) return null;
-  const doc = await Attendance.findOne({ leader: leaderId, date: m.date }).select("present").lean();
-  return { date: m.date, time: m.time, place: m.place, present: (doc?.present ?? []).map(String) };
+  const doc = await Attendance.findOne({ leader: leaderId, date: m.date }).select("present summary").lean();
+  return { date: m.date, time: m.time, place: m.place, present: (doc?.present ?? []).map(String), summary: doc?.summary ?? "" };
 }
 
 /** O líder marca quem foi ao encontro (substitui a lista daquela data). Só discípulos do próprio grupo. */
-export async function setAttendance(leaderId: string, input: unknown): Promise<{ date: string; present: string[] }> {
-  const { date, present } = parse(attendanceSchema, input);
+export async function setAttendance(leaderId: string, input: unknown): Promise<{ date: string; present: string[]; summary?: string }> {
+  const { date, present, summary } = parse(attendanceSchema, input);
   const ids = [...new Set(present)];
   await connectDB();
   if ((await User.countDocuments({ _id: { $in: ids }, leader: leaderId, role: "disciple" })) !== ids.length) {
     throw new ValidationError("Lista de presença inválida"); // id de fora do grupo (IDOR)
   }
-  await Attendance.updateOne({ leader: leaderId, date }, { $set: { present: ids } }, { upsert: true });
-  return { date, present: ids };
+  // O registro do encontro só muda quando vem no corpo: marcar presença de novo não apaga o que foi escrito
+  await Attendance.updateOne({ leader: leaderId, date }, { $set: { present: ids, ...(summary !== undefined && { summary }) } }, { upsert: true });
+  return { date, present: ids, ...(summary !== undefined && { summary }) };
 }
 
 /** Últimos encontros com presença marcada, para a página do discípulo (quem chama já conferiu o grupo). */

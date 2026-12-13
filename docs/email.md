@@ -8,9 +8,11 @@ O Doulos manda e-mail por uma conta Gmail do grupo (ADR 0022). Não precisa de d
 
 Sem estas variáveis, o resto do app funciona normalmente e o e-mail fica desligado.
 
+**Conta oficial do app:** `doulos735@gmail.com`. É o remetente de todos os e-mails e, sem `ALERT_EMAIL`, também recebe os avisos de erro. O passo 1 já foi feito; continue do passo 2.
+
 ## 1. Criar a conta Gmail
 
-1. Abra https://accounts.google.com/signup e crie uma conta só para o app, por exemplo `doulos.grupo@gmail.com`. Não use o seu Gmail pessoal: a senha de app dá acesso ao envio pela conta.
+1. Abra https://accounts.google.com/signup e crie uma conta só para o app (a oficial é `doulos735@gmail.com`). Não use o seu Gmail pessoal: a senha de app dá acesso ao envio pela conta.
 2. Guarde a senha da conta num lugar seguro. O Doulos nunca usa essa senha.
 
 ## 2. Ligar a verificação em duas etapas
@@ -33,7 +35,7 @@ Se um dia a senha vazar, apague-a nessa mesma página e gere outra.
 
    | Nome | Valor | Sensível? |
    | --- | --- | --- |
-   | `GMAIL_USER` | o endereço da conta nova | não |
+   | `GMAIL_USER` | `doulos735@gmail.com` | não |
    | `GMAIL_APP_PASSWORD` | a senha de app de 16 letras | **sim** (marque "Sensitive") |
    | `ALERT_EMAIL` (opcional) | para onde vão os avisos de erro; vazio = a própria conta | não |
 

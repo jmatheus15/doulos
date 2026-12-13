@@ -1,9 +1,9 @@
-import { BookOpen, Flag, HandHeart, Route, Sparkles } from "lucide-react";
+import { BookOpen, Flag, HandHeart, House, Route, Sparkles } from "lucide-react";
 import { EmptyState } from "@/components/atoms/empty-state";
 import { formatDay } from "@/lib/dates";
 import type { TimelineItem } from "@/types";
 
-const ICONS = { joined: Flag, first_devotional: BookOpen, journey: Sparkles, lesson: Route, prayer_answered: HandHeart };
+const ICONS = { joined: Flag, first_devotional: BookOpen, journey: Sparkles, lesson: Route, prayer_answered: HandHeart, visit: House };
 
 /** Linha do tempo da caminhada do discípulo (ADR 0044), do mais recente para o mais antigo. */
 export function JourneyTimeline({ items }: { items: TimelineItem[] }) {

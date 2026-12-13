@@ -95,7 +95,7 @@ describe("avisos de cuidado", () => {
     await User.updateOne({ _id: leader.id }, { $set: { meeting: { date: addDays(dayKey(), 1), time: "19:30", place: "Casa do Pr. Marcos" } } });
     await User.updateOne({ _id: other.id }, { $set: { meeting: { date: addDays(dayKey(), 2), time: "20:00", place: "Igreja" } } });
 
-    expect(await sendDailyReminders()).toMatchObject({ meetings: 1 });
+    expect(await sendDailyReminders(new Date(`${dayKey()}T23:30:00Z`))).toMatchObject({ meetings: 1 }); // 20h30 em Brasília
     const meeting = sent().filter(([, p]) => p.title === "Encontro amanhã");
     expect(meeting.map(([d]) => d).sort()).toEqual(["0", "1", "2"]);
     expect(meeting[0][1]).toEqual({ title: "Encontro amanhã", body: "Às 19:30, em Casa do Pr. Marcos.", url: "/" });

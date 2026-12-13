@@ -3,6 +3,7 @@ import { randomBytes } from "node:crypto";
 import { connectDB } from "@/lib/db";
 import { isValidObjectId } from "mongoose";
 import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
+import { DEFAULT_REMINDER_HOUR } from "@/lib/reminder-hours";
 import { confirmPasswordSchema, joinGroupSchema, loginSchema, parse, passwordChangeSchema, profileSchema, registerSchema } from "@/lib/validation";
 import { Attendance } from "@/models/Attendance";
 import { Devotional } from "@/models/Devotional";
@@ -11,6 +12,7 @@ import { Note } from "@/models/Note";
 import { Prayer } from "@/models/Prayer";
 import { PushSubscription } from "@/models/PushSubscription";
 import { TrailLesson } from "@/models/TrailLesson";
+import { Rsvp } from "@/models/Rsvp";
 import { User } from "@/models/User";
 import { Visit } from "@/models/Visit";
 import { Visitor } from "@/models/Visitor";
@@ -102,7 +104,7 @@ export async function findSessionUser(id: unknown, version = 0): Promise<Session
 
 export async function getAccount(userId: string): Promise<AccountDTO> {
   await connectDB();
-  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders onboardedAt birthDate talkRequest").populate<{ leader: { name: string } | null }>("leader", "name").lean();
+  const u = await User.findById(userId).select("name email role inviteCode leader emailReminders reminderHour onboardedAt birthDate talkRequest journey").populate<{ leader: { name: string } | null }>("leader", "name").lean();
   if (!u) throw new NotFoundError("Conta não encontrada");
   return {
     id: String(u._id),
@@ -112,14 +114,17 @@ export async function getAccount(userId: string): Promise<AccountDTO> {
     inviteCode: u.role === "leader" ? (u.inviteCode ?? null) : null,
     leaderName: u.leader?.name ?? null,
     emailReminders: !!u.emailReminders,
+    reminderHour: u.reminderHour ?? DEFAULT_REMINDER_HOUR,
     onboarded: !!u.onboardedAt,
     birthDate: u.birthDate ?? null,
     talkRequest: u.talkRequest ? { at: u.talkRequest.at.toISOString(), note: u.talkRequest.note ?? "" } : null,
+    // A jornada marcada pelo líder também é do discípulo (ADR 0054)
+    journey: (u.journey ?? []).map((j) => ({ step: j.step, date: j.date })),
   };
 }
 
 export async function updateProfile(userId: string, input: unknown): Promise<AccountDTO> {
-  const { name, emailReminders, onboarded, birthDate } = parse(profileSchema, input);
+  const { name, emailReminders, reminderHour, onboarded, birthDate } = parse(profileSchema, input);
   await connectDB();
   // Só os campos enviados; o resto do corpo é ignorado (mass assignment)
   await User.updateOne(
@@ -128,6 +133,7 @@ export async function updateProfile(userId: string, input: unknown): Promise<Acc
       $set: {
         ...(name !== undefined && { name }),
         ...(emailReminders !== undefined && { emailReminders }),
+        ...(reminderHour !== undefined && { reminderHour }),
         ...(onboarded && { onboardedAt: new Date() }),
         ...(birthDate && { birthDate }),
       },
@@ -167,6 +173,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
     Visit.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
     Visitor.deleteMany({ leader: userId }),
+    Rsvp.deleteMany({ $or: [{ leader: userId }, { user: userId }] }),
     Attendance.deleteMany({ leader: userId }),
     TrailLesson.deleteMany({ leader: userId }),
     Attendance.updateMany({ present: userId }, { $pull: { present: userId } }),
@@ -187,6 +194,7 @@ export async function joinGroup(userId: string, input: unknown): Promise<Account
   // Trocou de grupo: as anotações do líder anterior sobre ele somem (ADR 0021)
   await Note.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
   await Visit.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
+  await Rsvp.deleteMany({ user: userId, leader: { $ne: leader._id } });
   await Attendance.updateMany({ present: userId, leader: { $ne: leader._id } }, { $pull: { present: userId } });
   return getAccount(userId);
 }

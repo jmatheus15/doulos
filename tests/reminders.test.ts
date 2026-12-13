@@ -19,6 +19,9 @@ const subscriptions = await import("@/app/api/push/subscriptions/route");
 const cron = await import("@/app/api/cron/reminders/route");
 const { sendDailyReminders, subscribePush, unsubscribePush, REMINDER } = await import("@/lib/services/reminders");
 const { saveTodayDevotional } = await import("@/lib/services/devotionals");
+const { dayKey } = await import("@/lib/dates");
+/** Hoje às 20h30 de Brasília: a hora padrão do lembrete (ADR 0053). */
+const at20 = () => new Date(`${dayKey()}T23:30:00Z`);
 const { deleteAccount } = await import("@/lib/services/users");
 const { isPushEndpoint } = await import("@/lib/validation");
 const me = await import("@/app/api/me/route");
@@ -121,7 +124,7 @@ describe("lembrete diário", () => {
     await subscribePush(naoFez.id, sub(2));
     await PushSubscription.create({ user: leader.id, ...sub(3) }); // líder não recebe lembrete de devocional
 
-    const r = await sendDailyReminders();
+    const r = await sendDailyReminders(at20());
     expect(r).toMatchObject({ subscriptions: 1, sent: 1, removed: 0, failed: 0 });
     // No domingo o líder também recebe o resumo da semana (ADR 0046): aqui só contam os lembretes de devocional
     const reminders = push.sendNotification.mock.calls.filter(([, payload]) => JSON.parse(payload).title === REMINDER.title);
@@ -140,7 +143,7 @@ describe("lembrete diário", () => {
     push.sendNotification.mockImplementation(async (s: { endpoint: string }) => {
       throw Object.assign(new Error("push"), { statusCode: s.endpoint.endsWith("aparelho-1") ? 410 : 500 });
     });
-    expect(await sendDailyReminders()).toMatchObject({ sent: 0, removed: 1, failed: 1 });
+    expect(await sendDailyReminders(at20())).toMatchObject({ sent: 0, removed: 1, failed: 1 });
     expect((await PushSubscription.find().lean()).map((s) => s.endpoint)).toEqual([sub(2).endpoint]);
   });
 
@@ -166,7 +169,7 @@ describe("lembrete por e-mail (ADR 0022)", () => {
     await User.updateMany({ _id: { $in: [ana.id, bia.id] } }, { $set: { emailReminders: true } });
     await saveTodayDevotional(bia.id, validDevotional);
 
-    expect(await sendDailyReminders()).toMatchObject({ emails: 1, emailsSent: 1, emailsFailed: 0 });
+    expect(await sendDailyReminders(at20())).toMatchObject({ emails: 1, emailsSent: 1, emailsFailed: 0 });
     const sent = mail.sendMail.mock.calls[0][0];
     expect(sent).toMatchObject({ to: ana.email, subject: REMINDER.title });
     expect(sent.text).toContain("Olá, Ana!");
@@ -180,7 +183,7 @@ describe("lembrete por e-mail (ADR 0022)", () => {
     const ana = await makeDisciple(inviteCode);
     await User.updateOne({ _id: ana.id }, { $set: { emailReminders: true } });
     mail.sendMail.mockRejectedValueOnce(new Error("smtp"));
-    const r = await sendDailyReminders();
+    const r = await sendDailyReminders(at20());
     expect(r).toMatchObject({ emails: 1, emailsSent: 0, emailsFailed: 1 });
     expect(r).not.toHaveProperty("subscriptions");
   });

@@ -107,7 +107,7 @@ test.afterAll(() => {
 });
 
 const DISCIPLE = ["/discipulo", "/discipulo/diario", "/discipulo/trilha", "/discipulo/trilha/quem-e-jesus", "/discipulo/oracao", "/conta"];
-const LEADER = ["/lider", "/lider/grupo", "DETAIL", "/lider/encontro", "/lider/relatorio", "/lider/trilha", "/lider/trilha/nova", "/lider/oracao", "/conta"];
+const LEADER = ["/lider", "/lider/grupo", "DETAIL", "/lider/encontro", "/lider/visitas", "/lider/relatorio", "/lider/trilha", "/lider/trilha/nova", "/lider/oracao", "/conta"];
 const slug = (p: string) => p.replace(/^\//, "").replace(/\//g, "-") || "inicio";
 
 for (const variant of ["celular", "celular-escuro", "letra-grande", "computador"]) {
@@ -139,7 +139,7 @@ for (const variant of ["celular", "celular-escuro", "letra-grande", "computador"
 for (const variant of ["celular", "computador"]) {
   test(`estresse: ${variant}`, async ({ browser }) => {
     const big = await session(browser, "lider@estresse.test", variant);
-    for (const p of ["/lider", "/lider/grupo", "/lider/encontro", "/lider/relatorio", "/lider/oracao"]) {
+    for (const p of ["/lider", "/lider/grupo", "/lider/encontro", "/lider/visitas", "/lider/relatorio", "/lider/oracao"]) {
       await big.goto(p);
       await measure(big, `estresse-${variant}`, `grande-${slug(p)}`);
     }

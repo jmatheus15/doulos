@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { FormMessage } from "@/components/atoms/form-message";
+import { NativeSelect } from "@/components/atoms/native-select";
 import { SubmitButton } from "@/components/atoms/submit-button";
 import { Button } from "@/components/atoms/ui/button";
 import { Input } from "@/components/atoms/ui/input";
@@ -70,18 +71,13 @@ export function ReadingForm({ reading }: { reading: GroupReading | null }) {
         </Field>
       ) : (
         <Field id="reading-book" label="Livro" hint={`${BOOKS[book]} ${BOOKS[book] === 1 ? "dia" : "dias"}, começando hoje.`}>
-          <select
-            id="reading-book"
-            value={book}
-            onChange={(e) => setBook(e.target.value as Book)}
-            className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 md:text-sm"
-          >
+          <NativeSelect id="reading-book" value={book} onChange={(e) => setBook(e.target.value as Book)}>
             {BOOK_NAMES.map((b) => (
               <option key={b} value={b}>
                 {b}
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       )}
       <Field id="reading-note" label="Recado para o grupo (opcional)">

@@ -20,7 +20,7 @@ export function reasonText(r: CareReason): { badge: string; text: string } {
   }
 }
 
-export type MessageKind = CareReason["kind"] | "birthday" | "answered";
+export type MessageKind = CareReason["kind"] | "birthday" | "answered" | "visitor";
 
 const MESSAGES: Record<MessageKind, (first: string) => string> = {
   talk: (n) => `Oi, ${n}! Vi que você quer conversar. Quando fica bom para você?`,
@@ -30,11 +30,16 @@ const MESSAGES: Record<MessageKind, (first: string) => string> = {
   prayer: (n) => `Oi, ${n}! Continuo orando pelo seu pedido. Como estão as coisas?`,
   birthday: (n) => `Feliz aniversário, ${n}! Que Deus te abençoe muito neste novo ano de vida. Estou orando por você!`,
   answered: (n) => `${n}, que notícia linda! Glória a Deus pela resposta!`,
+  visitor: (n) => `Oi, ${n}! Que alegria ter você com a gente no encontro. Volte sempre! Se quiser conversar ou tiver um pedido de oração, pode me chamar.`,
 };
 
 /** Mensagem pronta no WhatsApp; o líder escolhe o contato (o app não guarda telefones, ADR 0025). */
 export const whatsappLink = (name: string, kind: MessageKind = "missing") =>
   `https://wa.me/?text=${encodeURIComponent(MESSAGES[kind](name.split(" ")[0]))}`;
+
+/** Convite para o visitante entrar no app com o código do grupo (ADR 0050). */
+export const whatsappInvite = (name: string, code: string, signupUrl: string) =>
+  `https://wa.me/?text=${encodeURIComponent(`Oi, ${name.split(" ")[0]}! Que bom que você quer caminhar com a gente. Crie sua conta no Doulos em ${signupUrl} com o código ${code} para entrar no grupo.`)}`;
 
 /** Respostas rápidas para reflexões (ADR 0041): um toque preenche, o líder ainda pode editar. */
 export const QUICK_REPLIES = [

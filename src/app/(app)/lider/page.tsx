@@ -8,6 +8,7 @@ import { AttendanceForm } from "@/components/organisms/attendance-form";
 import { Birthdays } from "@/components/organisms/birthdays";
 import { CareList } from "@/components/organisms/care-list";
 import { FollowUps } from "@/components/organisms/follow-ups";
+import { VisitsToday } from "@/components/organisms/visits-today";
 import { Inbox } from "@/components/organisms/inbox";
 import { Welcome } from "@/components/organisms/welcome";
 import { dayKey, formatLongDay } from "@/lib/dates";
@@ -72,7 +73,7 @@ export default async function LeaderTodayPage() {
 
           <div className="grid gap-10">
             {attendance && (
-              <Section id="presenca" title="Encontro de hoje" description="Marque quem esteve e registre o que estudaram.">
+              <Section id="presenca" title={attendance.date === dayKey() ? "Encontro de hoje" : "Último encontro"} description="Marque quem esteve e registre o que estudaram.">
                 <AttendanceForm meeting={attendance} disciples={disciples} />
               </Section>
             )}
@@ -82,7 +83,8 @@ export default async function LeaderTodayPage() {
                 <CalendarDays className="size-5 text-primary" aria-hidden /> Próximo encontro
               </h2>
               {meeting ? (
-                <p>
+                <p className="wrap-anywhere">
+                  {meeting.title && <span className="font-semibold">{meeting.title}: </span>}
                   {meetingWhen(meeting)}, em {meeting.place}
                 </p>
               ) : (
@@ -99,6 +101,12 @@ export default async function LeaderTodayPage() {
                 )}
               </div>
             </section>
+
+            {(today.visits.length > 0 || today.visitors.length > 0) && (
+              <Section id="visitas" title="Visitas" description="Visitas marcadas para os próximos dias e visitantes esperando uma palavra.">
+                <VisitsToday visits={today.visits} visitors={today.visitors} />
+              </Section>
+            )}
 
             {today.followUps.length > 0 && (
               <Section id="passos" title="Próximos passos" description="Das suas anotações: atrasados e desta semana.">

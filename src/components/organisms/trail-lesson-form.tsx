@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { FormMessage } from "@/components/atoms/form-message";
+import { NativeSelect } from "@/components/atoms/native-select";
 import { SubmitButton } from "@/components/atoms/submit-button";
 import { Input } from "@/components/atoms/ui/input";
 import { Textarea } from "@/components/atoms/ui/textarea";
@@ -48,18 +49,13 @@ export function TrailLessonForm({ lesson, stages, defaultStage }: { lesson?: Les
       >
         {!lesson && (
           <Field id="lesson-stage" label="Etapa" hint="A lição entra no fim desta etapa.">
-            <select
-              id="lesson-stage"
-              value={stage}
-              onChange={(e) => setStage(e.target.value)}
-              className="h-9 rounded-lg border border-input bg-transparent px-2.5 text-base md:text-sm dark:bg-input/30"
-            >
+            <NativeSelect id="lesson-stage" value={stage} onChange={(e) => setStage(e.target.value)}>
               {stages.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
           </Field>
         )}
         <Field id="lesson-title" label="Título">

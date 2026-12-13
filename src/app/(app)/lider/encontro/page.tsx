@@ -27,7 +27,7 @@ export default async function MeetingAgendaPage() {
         </Link>
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight">Pauta do encontro</h1>
-          <p className="text-muted-foreground">{a.meeting ? `${meetingWhen(a.meeting)}, em ${a.meeting.place}` : "Nenhum encontro marcado ainda."}</p>
+          <p className="text-muted-foreground">{a.meeting ? `${a.meeting.title ? `${a.meeting.title}: ` : ""}${meetingWhen(a.meeting)}, em ${a.meeting.place}` : "Nenhum encontro marcado ainda."}</p>
         </div>
         <PrintButton />
       </div>

@@ -39,5 +39,5 @@ test("telas do discípulo passam na revisão de acessibilidade", async ({ page }
 test("telas do líder passam na revisão de acessibilidade", async ({ page }) => {
   await login(page, "lider@doulos.test");
   const disciple = (await firstHref(page, "/lider/discipulos/"))!;
-  expect(await audit(page, ["/lider", "/lider/grupo", disciple, "/lider/encontro", "/lider/relatorio", "/lider/trilha", "/lider/trilha/nova", "/lider/oracao", "/conta"])).toEqual([]);
+  expect(await audit(page, ["/lider", "/lider/grupo", disciple, "/lider/encontro", "/lider/visitas", "/lider/relatorio", "/lider/trilha", "/lider/trilha/nova", "/lider/oracao", "/conta"])).toEqual([]);
 });

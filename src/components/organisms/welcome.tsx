@@ -18,7 +18,7 @@ const STEPS: Record<Role, Step[]> = {
     { Icon: Flame, title: "Bem-vindo ao Doulos", text: "Todo dia, leia a Bíblia, marque que fez o devocional e conte o que Deus falou com você. Seu líder acompanha e pode responder." },
     { Icon: Flame, title: "Sua sequência", text: "Cada dia feito acende a chama. Perdeu um dia? Uma folga por semana não zera a sequência. Celebre os marcos de 7, 30 e 100 dias." },
     { Icon: HandHeart, title: "Oração e trilha", text: "Peça oração só para o líder ou para o grupo e toque em “Estou orando” nos pedidos dos irmãos. Na aba Trilha, um passo de cada vez no discipulado." },
-    { Icon: Bell, title: "Fique por perto", text: "Ative as notificações para receber o lembrete das 20h e os avisos do grupo. Instale o app para abrir direto da tela inicial.", extra: "notify" },
+    { Icon: Bell, title: "Fique por perto", text: "Ative as notificações para receber o lembrete do devocional e os avisos do grupo. Instale o app para abrir direto da tela inicial.", extra: "notify" },
   ],
   leader: [
     { Icon: Users, title: "Bem-vindo, líder", text: "Compartilhe o código de convite: quem se cadastrar com ele entra no seu grupo.", extra: "invite" },

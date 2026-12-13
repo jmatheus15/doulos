@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DevotionalForm } from "@/components/organisms/devotional-form";
 import { GroupReading } from "@/components/molecules/group-reading";
 import { MeetingCard } from "@/components/molecules/meeting-card";
+import { RsvpButtons } from "@/components/organisms/rsvp-buttons";
 import { StreakCard } from "@/components/organisms/streak-card";
 import { TalkRequest } from "@/components/organisms/talk-request";
 import { Welcome } from "@/components/organisms/welcome";
@@ -10,6 +11,7 @@ import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
 import { getOverview } from "@/lib/services/devotionals";
 import { getGroupMeeting } from "@/lib/services/meeting";
+import { getMyRsvp } from "@/lib/services/rsvp";
 import { getGroupReading } from "@/lib/services/reading";
 import { getAccount } from "@/lib/services/users";
 import { verseOfDay } from "@/lib/verses";
@@ -24,6 +26,7 @@ export default async function DisciplePage() {
     getGroupReading(user.id),
     getGroupMeeting(user.id),
   ]);
+  const going = meeting ? await getMyRsvp(user.id, meeting.date) : null;
   const key = dayKey();
   const verse = verseOfDay(key);
 
@@ -49,7 +52,11 @@ export default async function DisciplePage() {
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
           </blockquote>
         </div>
-        {meeting && <MeetingCard meeting={meeting} />}
+        {meeting && (
+          <MeetingCard meeting={meeting}>
+            <RsvpButtons date={meeting.date} going={going} />
+          </MeetingCard>
+        )}
         {reading && <GroupReading reading={reading} />}
         <DevotionalForm today={today} draftKey={`${user.id}:${key}`} suggestedPassage={reading?.passage} />
       </section>

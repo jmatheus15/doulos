@@ -7,6 +7,7 @@ import { DeleteAccountForm, JoinGroupForm, PasswordForm, ProfileForm } from "@/c
 import { InviteCodeManager } from "@/components/organisms/group-actions";
 import { EmailReminderToggle } from "@/components/organisms/email-reminder-toggle";
 import { InstallApp } from "@/components/organisms/install-app";
+import { ReminderHourPicker } from "@/components/organisms/reminder-hour-picker";
 import { ReminderToggle } from "@/components/organisms/reminder-toggle";
 import { TextSizePicker, ThemePicker } from "@/components/organisms/theme-picker";
 import { mailConfigured } from "@/lib/mail";
@@ -43,7 +44,12 @@ export default async function AccountPage() {
 
       <Section id="lembrete" title="Notificações">
         <ReminderToggle role={account.role} />
-        {account.role === "disciple" && <EmailReminderToggle enabled={account.emailReminders} email={account.email} />}
+        {account.role === "disciple" && (
+          <>
+            <ReminderHourPicker hour={account.reminderHour} />
+            <EmailReminderToggle enabled={account.emailReminders} email={account.email} />
+          </>
+        )}
       </Section>
 
       {account.role === "leader" && (

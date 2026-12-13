@@ -5,6 +5,7 @@ import { EmptyState } from "@/components/atoms/empty-state";
 import { PrintButton } from "@/components/atoms/print-button";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { meetingWhen } from "@/components/molecules/meeting-card";
+import { RsvpSummaryLine } from "@/components/molecules/rsvp-summary";
 import { Section } from "@/components/molecules/section-header";
 import { Birthdays } from "@/components/organisms/birthdays";
 import { PrayerList } from "@/components/organisms/prayer-list";
@@ -28,6 +29,7 @@ export default async function MeetingAgendaPage() {
         <div className="min-w-0 flex-1">
           <h1 className="text-2xl font-bold tracking-tight">Pauta do encontro</h1>
           <p className="text-muted-foreground">{a.meeting ? `${a.meeting.title ? `${a.meeting.title}: ` : ""}${meetingWhen(a.meeting)}, em ${a.meeting.place}` : "Nenhum encontro marcado ainda."}</p>
+          {a.rsvp && <RsvpSummaryLine rsvp={a.rsvp} />}
         </div>
         <PrintButton />
       </div>

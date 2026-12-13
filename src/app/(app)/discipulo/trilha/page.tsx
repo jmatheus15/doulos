@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, Check } from "lucide-react";
-import { SectionHeader } from "@/components/molecules/section-header";
+import { JourneySteps } from "@/components/molecules/journey-steps";
+import { Section, SectionHeader } from "@/components/molecules/section-header";
 import { requireUser } from "@/lib/session";
 import { getTrail } from "@/lib/services/trail";
+import { getAccount } from "@/lib/services/users";
 import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "Trilha" };
@@ -11,7 +13,7 @@ export const metadata: Metadata = { title: "Trilha" };
 /** Trilha de discipulado: progresso, a próxima lição sugerida e todas as etapas (ADR 0028). */
 export default async function TrailPage() {
   const user = await requireUser("disciple");
-  const trail = await getTrail(user.id);
+  const [trail, { journey }] = await Promise.all([getTrail(user.id), getAccount(user.id)]);
   // a próxima pode ser uma lição nova do líder (ADR 0033): vem da trilha do grupo, não da original
   const nextStage = trail.stages.find((s) => s.lessons.some((l) => l.slug === trail.next));
   const next = nextStage && { ...nextStage.lessons.find((l) => l.slug === trail.next)!, stage: nextStage };
@@ -48,6 +50,11 @@ export default async function TrailPage() {
           </p>
         )}
       </section>
+
+      {/* A jornada que o líder marca (ADR 0054): a trilha ensina, a jornada mostra os passos dados */}
+      <Section id="jornada" title="Sua jornada" description="Os passos da sua caminhada, marcados pelo seu líder.">
+        <JourneySteps journey={journey} />
+      </Section>
 
       {trail.stages.map((s, i) => (
         <section key={s.id} className="grid gap-3" aria-labelledby={`etapa-${s.id}`}>

@@ -25,7 +25,7 @@ export function TrailProgress({ trail }: { trail: Progress }) {
                 {a.stage}, {formatDay(dayKey(new Date(a.completedAt)))}
               </p>
               <p className="font-semibold">{a.title}</p>
-              <p className="font-serif whitespace-pre-line">{a.answer}</p>
+              <p className="font-serif whitespace-pre-line wrap-anywhere">{a.answer}</p>
             </li>
           ))}
         </ul>

@@ -129,11 +129,17 @@ npm test
 
 Os testes sobem um MongoDB em memória (não precisam de Atlas). Toda funcionalidade nova ganha um teste para evitar regressão.
 
-Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
+Testes de ponta a ponta (ADR 0032): um Chromium de verdade, com a tela de um celular, percorre os fluxos do grupo (devocional, oração, trilha, painel do líder, cadastro, o líder no celular: relatório, trilha do grupo e modo escuro, e rascunho, Desfazer e letra grande, e o acompanhamento do líder: conversa, caixa Para responder, jornada, próximo passo e pauta). O roteiro `e2e/acessibilidade.spec.ts` passa o axe (WCAG 2.2 A e AA) em todas as telas, no tema claro e no escuro (ADR 0040). Eles sobem o próprio banco em memória e recriam os dados de demonstração:
 
 ```bash
 npx playwright install chromium   # só na primeira vez
 npm run e2e
+```
+
+Teste de UX e UI do site inteiro (ADR 0048): todas as telas no celular claro, escuro, com letra grande e no computador, mais um grupo de 30 pessoas e um grupo vazio. As capturas e as medidas vão para `ux-report/`. O relatório está em [docs/ux/teste-ux-ui-2026-12.md](docs/ux/teste-ux-ui-2026-12.md), e o roteiro para testar com pessoas do grupo em [docs/ux/roteiro-teste-com-pessoas.md](docs/ux/roteiro-teste-com-pessoas.md):
+
+```bash
+npm run ux:audit
 ```
 
 | Arquivo | Cobre |
@@ -149,6 +155,7 @@ npm run e2e
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
 | `tests/trail-editor.test.ts` | Editor da trilha: adaptar e voltar ao original, lição nova, limite, IDOR entre líderes, 401/403/404/422 |
 | `tests/leader-care.test.ts` | Caixa Para responder (entra, sai, volta, 14 dias, privado nunca), motivos de cuidado, Quero conversar sem recado na notificação, aniversários (29/02), próximos passos, jornada, pauta, tendência, resumo de domingo e pedido antigo sem listas |
+| `tests/leader-care-ui.test.tsx` | Motivos com o porquê, mensagem de WhatsApp por motivo, caixa (Visto, tudo visto), cartão com iniciais e 7 dias, tendência com tabela, linha do tempo, "Quero conversar" e abas Hoje/Grupo |
 | `tests/leader-care-security.test.ts` | 401, 403, 404 de outro grupo e 422 (NoSQL) nas 9 rotas novas do acompanhamento |
 | `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
 | `tests/usability-ui.test.tsx` | Desfazer (cancela o DELETE, confirma uma vez só, keepalive), rascunhos apagados ao sair, letra grande (cookie, classe, rem) e grupo de rádio do tema |

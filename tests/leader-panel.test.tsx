@@ -1,7 +1,6 @@
-/** Painel do líder (ADR 0025): gráfico da semana, quem precisa de atenção e o link do WhatsApp. */
+/** Painel do líder (ADR 0025): gráfico da semana. Motivos de cuidado e WhatsApp: leader-care-ui.test.tsx (ADR 0042). */
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { AttentionList, whatsappLink } from "@/components/organisms/attention-list";
 import { WeekSummary } from "@/components/organisms/week-summary";
 import { addDays, dayKey } from "@/lib/dates";
 import type { WeeklySummary } from "@/types";
@@ -40,32 +39,5 @@ describe("resumo da semana na tela", () => {
   it("semana igual à anterior não mostra sinal", () => {
     const html = renderToStaticMarkup(<WeekSummary summary={{ ...summary, lastWeek: 16 }} />);
     expect(html).toContain("igual à semana anterior");
-  });
-});
-
-describe("precisam de atenção", () => {
-  it("lista quem sumiu com link para a página e para o WhatsApp", () => {
-    const html = renderToStaticMarkup(
-      <AttentionList
-        missing={[
-          { id: "abc", name: "Carla Souza", lastDate: addDays(today, -5), days: 5 },
-          { id: "def", name: "Davi", lastDate: null, days: null },
-        ]}
-      />,
-    );
-    expect(html).toContain('href="/lider/discipulos/abc"');
-    expect(html).toContain("há 5 dias");
-    expect(html).toContain("Nunca registrou um devocional");
-    expect(html).toContain('rel="noopener noreferrer"');
-  });
-
-  it("sem ninguém sumido, mostra a boa notícia", () => {
-    expect(renderToStaticMarkup(<AttentionList missing={[]} />)).toContain("Ninguém sumido");
-  });
-
-  it("o link do WhatsApp não leva telefone e codifica a mensagem com o primeiro nome", () => {
-    const url = new URL(whatsappLink("Carla Souza & Cia"));
-    expect(url.origin + url.pathname).toBe("https://wa.me/");
-    expect(url.searchParams.get("text")).toBe("Oi, Carla! Senti sua falta no devocional esses dias. Como você está? Posso orar por algo?");
   });
 });

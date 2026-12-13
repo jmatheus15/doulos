@@ -14,7 +14,7 @@ export function GroupReading({ reading }: { reading: Reading }) {
             : `Leitura do grupo${reading.since ? `, definida ${sinceLabel(reading.since)}` : ""}`}
         </p>
         <p className="text-lg leading-snug font-semibold">{reading.passage}</p>
-        {reading.note && <p className="text-sm whitespace-pre-line">{reading.note}</p>}
+        {reading.note && <p className="text-sm whitespace-pre-line wrap-anywhere">{reading.note}</p>}
       </div>
     </div>
   );

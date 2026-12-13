@@ -1,6 +1,6 @@
 import type { Types } from "mongoose";
 import { connectDB } from "@/lib/db";
-import { computeStreak, dayKey, diffDays } from "@/lib/dates";
+import { addDays, computeStreak, dayKey, diffDays } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
 import { listFollowUps } from "@/lib/services/notes";
 import { MISSING_AFTER_DAYS } from "@/lib/services/summary";
@@ -41,8 +41,9 @@ export async function getInbox(leaderId: string, members?: Member[]): Promise<In
   const unseen = { user: { $in: ids }, leaderSeen: { $ne: true }, updatedAt: { $gte: since } };
 
   const [devs, prayers, lessons, trail] = await Promise.all([
-    Devotional.find({ ...unseen, private: { $ne: true }, reply: { $in: ["", null] }, amen: { $ne: true } })
-      .sort({ updatedAt: -1 })
+    // O dia do devocional também precisa ser recente: um registro antigo pode ter sido gravado agora (importação, seed)
+    Devotional.find({ ...unseen, date: { $gte: addDays(dayKey(), -INBOX_DAYS) }, private: { $ne: true }, reply: { $in: ["", null] }, amen: { $ne: true } })
+      .sort({ date: -1, updatedAt: -1 })
       .limit(INBOX_LIMIT)
       .lean(),
     Prayer.find(unseen).sort({ updatedAt: -1 }).limit(INBOX_LIMIT).lean(),
@@ -85,7 +86,9 @@ export async function getInbox(leaderId: string, members?: Member[]): Promise<In
       answer: l.answer,
     })),
   ];
-  return items.sort((a, b) => b.at.localeCompare(a.at)).slice(0, INBOX_LIMIT);
+  // Mais novo primeiro; no empate, o devocional do dia mais recente
+  const day = (i: InboxItem) => (i.kind === "devotional" ? i.date : i.at.slice(0, 10));
+  return items.sort((a, b) => b.at.localeCompare(a.at) || day(b).localeCompare(day(a))).slice(0, INBOX_LIMIT);
 }
 
 /** "Visto": tira um item (ou tudo) da caixa. Só itens dos discípulos do próprio líder (IDOR → 404). */

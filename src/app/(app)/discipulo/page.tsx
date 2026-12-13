@@ -4,6 +4,7 @@ import { DevotionalForm } from "@/components/organisms/devotional-form";
 import { GroupReading } from "@/components/molecules/group-reading";
 import { MeetingCard } from "@/components/molecules/meeting-card";
 import { StreakCard } from "@/components/organisms/streak-card";
+import { TalkRequest } from "@/components/organisms/talk-request";
 import { Welcome } from "@/components/organisms/welcome";
 import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
@@ -39,9 +40,10 @@ export default async function DisciplePage() {
       )}
       <section className="grid gap-6">
         <div>
-          <p className="text-sm text-muted-foreground">
+          {/* O título da página é a saudação (leitor de tela começa por ela; teste de UX, ADR 0048) */}
+          <h1 className="text-sm font-normal text-muted-foreground">
             Olá, {user.name.split(" ")[0]}! Hoje é {formatLongDay(key).toLowerCase()}.
-          </p>
+          </h1>
           <blockquote className="mt-3 font-serif text-2xl leading-snug text-balance sm:text-[1.75rem]">
             “{verse.text}”
             <footer className="mt-2 font-sans text-sm font-medium text-primary">{verse.ref}</footer>
@@ -53,6 +55,12 @@ export default async function DisciplePage() {
       </section>
 
       <StreakCard streak={streak} week={week} />
+      {account.leaderName && (
+        // "Quero conversar" (ADR 0042): discreto, no fim da tela de hoje
+        <section aria-label="Conversar com seu líder" className="grid">
+          <TalkRequest request={account.talkRequest} leaderName={account.leaderName} />
+        </section>
+      )}
       {!account.onboarded && <Welcome role="disciple" />}
     </>
   );

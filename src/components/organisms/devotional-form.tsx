@@ -53,7 +53,7 @@ export function DevotionalForm({ today, draftKey, suggestedPassage = "" }: { tod
             <Pencil aria-hidden /> Editar
           </Button>
         </div>
-        <p className="font-serif text-[1.0625rem] leading-relaxed whitespace-pre-line">{today.reflection}</p>
+        <p className="font-serif text-[1.0625rem] leading-relaxed whitespace-pre-line wrap-anywhere">{today.reflection}</p>
         {today.private && (
           <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
             <Lock className="size-3.5" aria-hidden /> Só você lê esta reflexão. Seu líder vê apenas que você fez.

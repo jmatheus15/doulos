@@ -9,6 +9,7 @@ import { Field } from "@/components/molecules/field";
 import { useApiMutation } from "@/hooks/use-api-mutation";
 import { clearDrafts } from "@/hooks/use-draft";
 import { api } from "@/lib/api/client";
+import { dayKey } from "@/lib/dates";
 import type { AccountDTO, Role } from "@/types";
 
 /** Envia o formulário sem recarregar e sem o React limpar os campos (ADR 0006). */
@@ -17,9 +18,12 @@ const submit = (run: () => void) => (e: React.FormEvent) => {
   run();
 };
 
-export function ProfileForm({ name: initial, email }: { name: string; email: string }) {
+/** Nome e, para o discípulo, a data de nascimento opcional (ADR 0043). */
+export function ProfileForm({ name: initial, email, birthDate: initialBirth }: { name: string; email: string; birthDate?: string | null }) {
   const [name, setName] = useState(initial);
-  const save = useApiMutation(() => api<AccountDTO>("PATCH", "/api/me", { name }));
+  const [birthDate, setBirthDate] = useState(initialBirth ?? "");
+  const withBirth = initialBirth !== undefined;
+  const save = useApiMutation(() => api<AccountDTO>("PATCH", "/api/me", withBirth ? { name, birthDate } : { name }));
   return (
     <form className="grid gap-4" onSubmit={submit(() => save.mutate())}>
       <Field id="name" label="Nome">
@@ -28,9 +32,14 @@ export function ProfileForm({ name: initial, email }: { name: string; email: str
       <Field id="email" label="E-mail" hint="O e-mail é o seu login e não pode ser trocado por aqui.">
         <Input id="email" value={email} readOnly disabled />
       </Field>
-      <FormMessage error={save.error} success={save.isSuccess ? "Nome atualizado" : null} />
+      {withBirth && (
+        <Field id="birth" label="Data de nascimento (opcional)" hint="Só o seu líder vê, para lembrar do seu aniversário.">
+          <Input id="birth" type="date" min="1900-01-01" max={dayKey()} value={birthDate} onChange={(e) => setBirthDate(e.target.value)} className="w-44" />
+        </Field>
+      )}
+      <FormMessage error={save.error} success={save.isSuccess ? "Perfil atualizado" : null} />
       <SubmitButton pending={save.isPending} className="justify-self-start">
-        Salvar nome
+        Salvar perfil
       </SubmitButton>
     </form>
   );

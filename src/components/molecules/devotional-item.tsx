@@ -40,7 +40,7 @@ export function DevotionalItem({
       {hidden ? (
         <p className="text-sm text-muted-foreground">Fez o devocional e preferiu guardar a reflexão para si.</p>
       ) : (
-        <p className="font-serif text-[1.0625rem] leading-relaxed whitespace-pre-line">{d.reflection}</p>
+        <p className="font-serif text-[1.0625rem] leading-relaxed whitespace-pre-line wrap-anywhere">{d.reflection}</p>
       )}
 
       {viewer === "self" && (d.reply || d.amen) && (

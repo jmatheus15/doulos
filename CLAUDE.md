@@ -19,6 +19,7 @@ Next.js 16 (App Router, `src/`) · TypeScript · MongoDB Atlas + Mongoose · Nex
 | `npx tsc --noEmit` · `npx eslint` · `npm run build` | Tipos, lint e build de produção |
 | `npm run api:test` | Roda a coleção do Postman (Newman) contra o app local |
 | `npm run e2e` | Testes de ponta a ponta (Playwright): sobem o banco em memória, recriam o seed e usam o app num Chromium de celular |
+| `npm run ux:audit` | Teste de UX e UI: capturas e medidas de todas as telas em `ux-report/` (ADR 0048) |
 
 Atenção: não rode `npm run build` nem `npx next typegen` com o `npm run dev` ligado. Eles escrevem em `.next` e o servidor de desenvolvimento passa a responder 404 nas rotas novas ou a recarregar a página sem parar. Se acontecer, pare o dev, apague `.next` e suba de novo.
 

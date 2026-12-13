@@ -1,31 +1,32 @@
 import type { Metadata } from "next";
-import { DiscipleList } from "@/components/organisms/disciple-list";
-import { InviteCodeManager } from "@/components/organisms/group-actions";
-import { AttendanceForm } from "@/components/organisms/attendance-form";
-import { AttentionList } from "@/components/organisms/attention-list";
-import { MeetingForm } from "@/components/organisms/meeting-form";
-import { ReadingForm } from "@/components/organisms/reading-form";
-import { WeekSummary } from "@/components/organisms/week-summary";
-import { Welcome } from "@/components/organisms/welcome";
+import Link from "next/link";
+import { CalendarDays, ClipboardList } from "lucide-react";
+import { buttonVariants } from "@/components/atoms/ui/button";
+import { meetingWhen } from "@/components/molecules/meeting-card";
 import { Section } from "@/components/molecules/section-header";
-import { formatLongDay, dayKey } from "@/lib/dates";
+import { AttendanceForm } from "@/components/organisms/attendance-form";
+import { Birthdays } from "@/components/organisms/birthdays";
+import { CareList } from "@/components/organisms/care-list";
+import { FollowUps } from "@/components/organisms/follow-ups";
+import { Inbox } from "@/components/organisms/inbox";
+import { Welcome } from "@/components/organisms/welcome";
+import { dayKey, formatLongDay } from "@/lib/dates";
 import { requireUser } from "@/lib/session";
-import { getLeaderDashboard } from "@/lib/services/group";
 import { getAttendanceMeeting } from "@/lib/services/attendance";
+import { getLeaderDashboard } from "@/lib/services/group";
+import { getLeaderToday } from "@/lib/services/leader-today";
 import { getGroupMeeting } from "@/lib/services/meeting";
-import { getGroupReading } from "@/lib/services/reading";
-import { getWeeklySummary } from "@/lib/services/summary";
 import { getAccount } from "@/lib/services/users";
 import { cn } from "@/lib/utils";
 
-export const metadata: Metadata = { title: "Meu grupo" };
+export const metadata: Metadata = { title: "Hoje" };
 
-export default async function LeaderPage() {
+/** Painel "Hoje" do líder (ADR 0047): só o que pede ação. Números e ajustes do grupo ficam na aba Grupo. */
+export default async function LeaderTodayPage() {
   const user = await requireUser("leader");
-  const [{ inviteCode, disciples }, reading, summary, meeting, attendance, account] = await Promise.all([
+  const [today, { inviteCode, disciples }, meeting, attendance, account] = await Promise.all([
+    getLeaderToday(user.id),
     getLeaderDashboard(user.id),
-    getGroupReading(user.id),
-    getWeeklySummary(user.id),
     getGroupMeeting(user.id),
     getAttendanceMeeting(user.id),
     getAccount(user.id),
@@ -40,7 +41,7 @@ export default async function LeaderPage() {
         <h1 className="text-3xl leading-tight font-bold tracking-tight text-balance">
           {total === 0 ? "Seu grupo ainda está vazio" : `${done} de ${total} já fizeram o devocional hoje`}
         </h1>
-        {total > 0 && (
+        {total > 0 ? (
           // uma fatia por discípulo: o líder vê o grupo inteiro de relance
           <div className="flex h-3 gap-1" role="img" aria-label={`${done} de ${total} fizeram hoje`}>
             {disciples
@@ -50,54 +51,69 @@ export default async function LeaderPage() {
                 <span key={i} className={cn("flex-1 rounded-full", ok ? "bg-leaf" : "bg-input")} />
               ))}
           </div>
+        ) : (
+          <Link href="/lider/grupo#convite" className={cn(buttonVariants(), "justify-self-start")}>
+            Convidar discípulos
+          </Link>
         )}
       </section>
 
-      {/* Computador: duas colunas (o dia e as pessoas | a semana e o grupo). Celular: uma coluna, nesta ordem. */}
-      <div className="grid gap-10 lg:grid-cols-2 lg:items-start lg:gap-12">
-        <div className="grid gap-10">
-          {total > 0 && (
-            <Section id="atencao" title="Precisam de atenção" description="Há 3 dias ou mais sem devocional.">
-              <AttentionList missing={summary.missing} />
+      {total > 0 && (
+        // Computador: as pessoas | o encontro e a agenda. Celular: uma coluna, nesta ordem.
+        <div className="grid gap-10 lg:grid-cols-[3fr_2fr] lg:items-start lg:gap-12">
+          <div className="grid gap-10">
+            <Section id="cuidado" title="Precisam de você" description="Quem pediu conversa, sumiu, faltou ou tem um pedido sem notícia.">
+              <CareList alerts={today.alerts} />
             </Section>
-          )}
-          <Section id="discipulos" title="Discípulos">
-            <DiscipleList disciples={disciples} />
-          </Section>
-        </div>
-
-        <div className="grid gap-10">
-          {total > 0 && (
-            <Section id="semana" title="Resumo da semana">
-              <WeekSummary summary={summary} />
+            <Section id="responder" title={today.inbox.length ? `Para responder (${today.inbox.length})` : "Para responder"} description="O que chegou nos últimos 14 dias e você ainda não viu.">
+              <Inbox items={today.inbox} />
             </Section>
-          )}
+          </div>
 
-          {attendance && total > 0 && (
-            <Section id="presenca" title="Presença no encontro" description="Marque quem esteve no encontro.">
-              <AttendanceForm meeting={attendance} disciples={disciples} />
-            </Section>
-          )}
+          <div className="grid gap-10">
+            {attendance && (
+              <Section id="presenca" title="Encontro de hoje" description="Marque quem esteve e registre o que estudaram.">
+                <AttendanceForm meeting={attendance} disciples={disciples} />
+              </Section>
+            )}
 
-          <Section id="encontro" title="Próximo encontro" description="Aparece na tela de hoje de todo o grupo até o dia do encontro.">
-            <MeetingForm meeting={meeting} />
-          </Section>
-
-          <Section id="leitura" title="Leitura do grupo" description="Todos veem esta passagem na tela de hoje e ela já vem sugerida no devocional.">
-            <ReadingForm reading={reading} />
-          </Section>
-
-          <section className="grid gap-3 rounded-xl bg-secondary p-5" aria-labelledby="convite">
-            <div>
-              <h2 id="convite" className="font-bold">
-                Convide discípulos
+            <section className="grid gap-3 rounded-xl border border-primary/20 bg-card p-4" aria-labelledby="proximo-encontro">
+              <h2 id="proximo-encontro" className="flex items-center gap-2 font-bold">
+                <CalendarDays className="size-5 text-primary" aria-hidden /> Próximo encontro
               </h2>
-              <p className="text-sm text-muted-foreground">Quem se cadastrar com este código entra no seu grupo.</p>
-            </div>
-            <InviteCodeManager code={inviteCode} />
-          </section>
+              {meeting ? (
+                <p>
+                  {meetingWhen(meeting)}, em {meeting.place}
+                </p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Nenhum encontro marcado.</p>
+              )}
+              <div className="flex flex-wrap gap-2">
+                <Link href="/lider/encontro" className={buttonVariants({ size: "sm" })}>
+                  <ClipboardList aria-hidden /> Ver a pauta
+                </Link>
+                {!meeting && (
+                  <Link href="/lider/grupo#encontro" className={buttonVariants({ variant: "outline", size: "sm" })}>
+                    Marcar encontro
+                  </Link>
+                )}
+              </div>
+            </section>
+
+            {today.followUps.length > 0 && (
+              <Section id="passos" title="Próximos passos" description="Das suas anotações: atrasados e desta semana.">
+                <FollowUps items={today.followUps} />
+              </Section>
+            )}
+
+            {today.birthdays.length > 0 && (
+              <Section id="aniversarios" title="Aniversários">
+                <Birthdays items={today.birthdays} />
+              </Section>
+            )}
+          </div>
         </div>
-      </div>
+      )}
       {!account.onboarded && <Welcome role="leader" inviteCode={inviteCode} />}
     </>
   );

@@ -26,7 +26,7 @@ export function YearCalendar({ days, graceDays = [] }: { days: DayStatus[]; grac
             const first = week.find((d) => d.date.endsWith("-01"));
             return (
               <div key={week[0].date} className="grid grid-rows-[1rem_repeat(7,0.75rem)] gap-[3px]">
-                <span className="text-[10px] leading-4 whitespace-nowrap text-muted-foreground">{first ? month(first.date) : ""}</span>
+                <span className="text-xs leading-4 whitespace-nowrap text-muted-foreground">{first ? month(first.date) : ""}</span>
                 {week.map((d) => (
                   <span
                     key={d.date}

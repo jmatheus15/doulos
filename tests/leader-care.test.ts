@@ -88,10 +88,11 @@ describe("caixa Para responder", () => {
     expect(await getInbox(leader.id)).toEqual([]);
   });
 
-  it("o que tem mais de 14 dias não entra", async () => {
+  it("o que tem mais de 14 dias não entra, mesmo gravado agora (importação)", async () => {
     const { leader, ana } = await group();
     const old = await devOn(ana.id, daysAgo(20));
     await Devotional.collection.updateOne({ _id: old._id }, { $set: { updatedAt: new Date(Date.now() - 20 * 86_400_000) } });
+    await devOn(ana.id, daysAgo(30)); // updatedAt de agora, mas o dia é antigo
     expect(await getInbox(leader.id)).toEqual([]);
   });
 

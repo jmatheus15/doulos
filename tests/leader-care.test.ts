@@ -314,7 +314,7 @@ describe("painel do líder", () => {
   });
 
   it("resumo de domingo: conta sem nomes; nada pendente e sem encontro = sem aviso", () => {
-    const empty = { alerts: [], inbox: [], followUps: [], birthdays: [] };
+    const empty = { alerts: [], inbox: [], followUps: [], birthdays: [], visits: [], visitors: [] };
     expect(digestText(empty, null, "2026-12-13")).toBe("");
     const text = digestText(
       {

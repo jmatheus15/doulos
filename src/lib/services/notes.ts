@@ -17,7 +17,7 @@ const toDTO = (n: Lean): NoteDTO => ({
 });
 
 /** Anotação só existe entre o líder e um discípulo do grupo dele; fora disso é 404 (IDOR). */
-async function assertMyDisciple(leaderId: string, discipleId: string) {
+export async function assertMyDisciple(leaderId: string, discipleId: string) {
   if (!isValidObjectId(discipleId)) throw new NotFoundError("Discípulo não encontrado");
   await connectDB();
   if (!(await User.exists({ _id: discipleId, leader: leaderId, role: "disciple" }))) throw new NotFoundError("Discípulo não encontrado");

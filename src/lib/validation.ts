@@ -143,11 +143,73 @@ export const journeySchema = z.object({
 
 export const prayingSchema = z.object({ praying: z.boolean({ error: "Informe praying como true ou false" }) });
 
+const time = z.string({ error: "Informe o horário" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido");
+const place = z.string({ error: "Informe o local" }).trim().min(2, "Informe o local").max(120, "Local muito longo");
+
 export const meetingSchema = z.object({
   date: isoDate.refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
-  time: z.string({ error: "Informe o horário" }).regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Horário inválido"),
-  place: z.string({ error: "Informe o local" }).trim().min(2, "Informe o local").max(120, "Local muito longo"),
+  time,
+  place,
 });
+
+/** Encontro fixo da semana (ADR 0049): dia da semana (0 = domingo), horário, local e um nome opcional. */
+export const scheduleSchema = z.object({
+  title: z.string({ error: "Nome inválido" }).trim().max(40, "Nome muito longo (máx. 40)").default(""),
+  weekday: z.number({ error: "Escolha o dia da semana" }).int("Dia da semana inválido").min(0, "Dia da semana inválido").max(6, "Dia da semana inválido"),
+  time,
+  place,
+});
+
+/** Não vai ter (ou volta a ter) o encontro fixo naquela data. */
+export const scheduleSkipSchema = z.object({
+  date: isoDate.refine((d) => d >= dayKey(), "Escolha uma data a partir de hoje"),
+  skipped: z.boolean({ error: "Informe skipped como true ou false" }),
+});
+
+const pastDay = isoDate.refine((d) => d <= dayKey() && d >= addDays(dayKey(), -365), "Escolha uma data do último ano até hoje");
+const visitorFields = {
+  name,
+  invitedBy: z.string({ error: "Nome de quem convidou inválido" }).trim().max(60, "Nome muito longo (máx. 60)"),
+  note: z.string({ error: "Anotação inválida" }).trim().max(500, "Anotação muito longa (máx. 500)"),
+};
+
+/** Visitante do encontro (ADR 0050): sem telefone, como no ADR 0025. `date` é o dia em que veio pela primeira vez. */
+export const visitorSchema = z.object({
+  name: visitorFields.name,
+  invitedBy: visitorFields.invitedBy.default(""),
+  note: visitorFields.note.default(""),
+  date: pastDay,
+});
+
+export const visitorPatchSchema = z
+  .object({
+    name: visitorFields.name.optional(),
+    invitedBy: visitorFields.invitedBy.optional(),
+    note: visitorFields.note.optional(),
+    status: z.enum(["active", "joined", "archived"], { error: "Situação inválida" }).optional(),
+    contacted: z.literal(true, { error: "Informe contacted como true" }).optional(), // "Já falei com ele"
+  })
+  .refine((d) => Object.values(d).some((v) => v !== undefined), { message: "Nada para alterar" });
+
+export const visitorVisitSchema = z.object({ date: pastDay, came: z.boolean({ error: "Informe came como true ou false" }) });
+
+/** Visita do líder a um discípulo (ADR 0050): até um ano para trás (registro) ou para a frente (agenda). */
+const visitFields = {
+  date: isoDate.refine((d) => d >= addDays(dayKey(), -365) && d <= addDays(dayKey(), 365), "Escolha uma data de até um ano antes ou depois de hoje"),
+  time: z.union([z.literal(""), time], { error: "Horário inválido" }),
+  note: z.string({ error: "Anotação inválida" }).trim().max(1000, "Anotação muito longa (máx. 1000)"),
+};
+
+export const visitSchema = z.object({
+  disciple: z.string({ error: "Escolha o discípulo" }).regex(/^[a-f0-9]{24}$/, "Escolha o discípulo"),
+  date: visitFields.date,
+  time: visitFields.time.default(""),
+  note: visitFields.note.default(""),
+});
+
+export const visitPatchSchema = z
+  .object({ date: visitFields.date.optional(), time: visitFields.time.optional(), note: visitFields.note.optional() })
+  .refine((d) => Object.values(d).some((v) => v !== undefined), { message: "Nada para alterar" });
 
 export const lessonAnswerSchema = z.object({
   answer: z.string({ error: "Responda a pergunta da lição" }).trim().min(3, "Responda a pergunta da lição").max(2000, "Resposta muito longa (máx. 2000)"),

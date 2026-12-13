@@ -12,6 +12,8 @@ import { Prayer } from "@/models/Prayer";
 import { PushSubscription } from "@/models/PushSubscription";
 import { TrailLesson } from "@/models/TrailLesson";
 import { User } from "@/models/User";
+import { Visit } from "@/models/Visit";
+import { Visitor } from "@/models/Visitor";
 import type { AccountDTO, SessionUser } from "@/types";
 
 export const BCRYPT_ROUNDS = 12;
@@ -163,6 +165,8 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     PushSubscription.deleteMany({ user: userId }),
     LessonProgress.deleteMany({ user: userId }),
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
+    Visit.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
+    Visitor.deleteMany({ leader: userId }),
     Attendance.deleteMany({ leader: userId }),
     TrailLesson.deleteMany({ leader: userId }),
     Attendance.updateMany({ present: userId }, { $pull: { present: userId } }),
@@ -182,6 +186,7 @@ export async function joinGroup(userId: string, input: unknown): Promise<Account
   await User.updateOne({ _id: userId, role: "disciple" }, { $set: { leader: leader._id }, $unset: { talkRequest: 1 } });
   // Trocou de grupo: as anotações do líder anterior sobre ele somem (ADR 0021)
   await Note.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
+  await Visit.deleteMany({ disciple: userId, leader: { $ne: leader._id } });
   await Attendance.updateMany({ present: userId, leader: { $ne: leader._id } }, { $pull: { present: userId } });
   return getAccount(userId);
 }

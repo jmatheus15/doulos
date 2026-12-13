@@ -13,6 +13,7 @@ import { Devotional } from "@/models/Devotional";
 import { Attendance } from "@/models/Attendance";
 import { Note } from "@/models/Note";
 import { User } from "@/models/User";
+import { Visit } from "@/models/Visit";
 import type { DiscipleDetail, DiscipleSummary } from "@/types";
 
 export async function getLeaderDashboard(leaderId: string) {
@@ -88,6 +89,7 @@ export async function removeDisciple(leaderId: string, discipleId: unknown): Pro
   const res = await User.updateOne({ _id: discipleId, leader: leaderId, role: "disciple" }, { $unset: { leader: 1, talkRequest: 1 } });
   if (res.matchedCount !== 1) throw new NotFoundError("Discípulo não encontrado");
   await Note.deleteMany({ leader: leaderId, disciple: String(discipleId) });
+  await Visit.deleteMany({ leader: leaderId, disciple: String(discipleId) });
   await Attendance.updateMany({ leader: leaderId }, { $pull: { present: String(discipleId) } });
 }
 

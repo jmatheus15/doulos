@@ -4,6 +4,7 @@ import { addDays, dayKey, formatLongDay } from "@/lib/dates";
 import { AppError } from "@/lib/errors";
 import { mailConfigured, sendMail, siteUrl } from "@/lib/mail";
 import { getLeaderToday, upcomingBirthdays } from "@/lib/services/leader-today";
+import { meetingDays, nextMeeting, weekdayOf } from "@/lib/services/meeting";
 import { notify, pushConfigured, sendPush } from "@/lib/services/notify";
 import { parse, pushSubscriptionSchema, pushUnsubscribeSchema } from "@/lib/validation";
 import { Devotional } from "@/models/Devotional";
@@ -53,15 +54,22 @@ export async function sendDailyReminders() {
   };
 }
 
-/** Véspera do encontro (ADR 0027): avisa o grupo inteiro, líder incluído. Roda no mesmo cron das 20h. */
-async function meetingReminders() {
-  const tomorrow = addDays(dayKey(), 1);
-  const leaders = await User.find({ role: "leader", "meeting.date": tomorrow }).select("meeting").lean();
+/** Véspera do encontro (ADR 0027 e 0049): avisa o grupo inteiro, líder incluído. Roda no mesmo cron das 20h. */
+export async function meetingReminders(today = dayKey()) {
+  const tomorrow = addDays(today, 1);
+  const leaders = await User.find({ role: "leader", $or: [{ "meeting.date": tomorrow }, { "schedule.weekday": weekdayOf(tomorrow) }] })
+    .select("meeting schedule")
+    .lean();
+  let meetings = 0;
   for (const l of leaders) {
+    const days = meetingDays(l, tomorrow, tomorrow).filter((m) => !m.skipped); // "não vai ter nesta semana" não avisa
+    if (!days.length) continue;
     const members = await User.find({ leader: l._id, role: "disciple" }).distinct("_id");
-    await notify([l._id, ...members], { title: "Encontro amanhã", body: `Às ${l.meeting!.time}, em ${l.meeting!.place}.`, url: "/" });
+    const body = days.map((m) => `${m.title ? `${m.title}, às` : "Às"} ${m.time}, em ${m.place}.`).join(" ");
+    await notify([l._id, ...members], { title: "Encontro amanhã", body, url: "/" });
+    meetings++;
   }
-  return { meetings: leaders.length };
+  return { meetings };
 }
 
 const pushReminders = (pending: Types.ObjectId[]) => sendPush(pending, REMINDER);
@@ -98,6 +106,8 @@ export function digestText(t: LeaderToday, meeting: GroupMeeting | null, today =
     t.alerts.length && plural(t.alerts.length, "pessoa precisa de atenção", "pessoas precisam de atenção"),
     due && plural(due, "próximo passo nesta semana", "próximos passos nesta semana"),
     t.birthdays.filter((b) => b.inDays <= 7).length && plural(t.birthdays.filter((b) => b.inDays <= 7).length, "aniversário", "aniversários"),
+    t.visits.length && plural(t.visits.length, "visita marcada", "visitas marcadas"),
+    t.visitors.length && plural(t.visitors.length, "visitante esperando uma palavra", "visitantes esperando uma palavra"),
   ].filter(Boolean);
   const when = meeting && meeting.date <= addDays(today, 7) ? `Encontro ${formatLongDay(meeting.date).toLowerCase()}, às ${meeting.time}.` : "";
   return [parts.length ? `${parts.join(", ")}.` : "", when].filter(Boolean).join(" ").replace(/^./, (c) => c.toUpperCase());
@@ -111,7 +121,7 @@ const isSunday = (key: string) => new Date(`${key}T12:00:00Z`).getUTCDay() === 0
  */
 export async function leaderDigests({ push, mail }: { push: boolean; mail: boolean }, today = dayKey()) {
   await connectDB();
-  const leaders = await User.find({ role: "leader" }).select("name email meeting").lean();
+  const leaders = await User.find({ role: "leader" }).select("name email meeting schedule").lean();
   let birthdays = 0;
   let digests = 0;
   for (const l of leaders) {
@@ -122,9 +132,7 @@ export async function leaderDigests({ push, mail }: { push: boolean; mail: boole
       birthdays++;
     }
     if (!isSunday(today)) continue;
-    const m = l.meeting;
-    const meeting = m?.date && m.time && m.place && m.date >= today ? { date: m.date, time: m.time, place: m.place } : null;
-    const text = digestText(await getLeaderToday(id, today), meeting, today);
+    const text = digestText(await getLeaderToday(id, today), nextMeeting(l, today), today);
     if (!text) continue;
     if (push) await notify([id], { title: "Sua semana no grupo", body: text, url: "/lider" });
     if (mail) {

@@ -3,6 +3,7 @@ import { BOOK_NAMES, type Book } from "@/lib/bible";
 import { addDays, dayKey } from "@/lib/dates";
 import { JOURNEY_STEPS } from "@/lib/journey";
 import { ValidationError } from "@/lib/errors";
+import { REMINDER_HOURS } from "@/lib/reminder-hours";
 import { TRAIL } from "@/lib/trail";
 
 // Mensagens padrão do Zod em português (campos sem mensagem própria, ex.: chamadas diretas à API)
@@ -51,6 +52,13 @@ export const profileSchema = z
   .object({
     name: name.optional(),
     emailReminders: z.boolean({ error: "Informe emailReminders como true ou false" }).optional(),
+    // Hora do lembrete diário em Brasília (ADR 0053): uma das horas em que o cron roda
+    reminderHour: z
+      .number({ error: "Escolha a hora do lembrete" })
+      .int("Hora inválida")
+      .min(REMINDER_HOURS[0], `Escolha entre ${REMINDER_HOURS[0]}h e ${REMINDER_HOURS.at(-1)}h`)
+      .max(REMINDER_HOURS.at(-1)!, `Escolha entre ${REMINDER_HOURS[0]}h e ${REMINDER_HOURS.at(-1)}h`)
+      .optional(),
     onboarded: z.literal(true, { error: "Informe onboarded como true" }).optional(), // boas-vindas vistas (ADR 0030)
     // Data de nascimento (ADR 0043): "" apaga
     birthDate: z
@@ -238,6 +246,17 @@ export const attendanceSchema = z.object({
     .max(200, "Lista de presença inválida"),
   // O que o grupo estudou e decidiu (ADR 0045)
   summary: z.string({ error: "Registro inválido" }).trim().max(2000, "Registro muito longo (máx. 2000)").optional(),
+  // Visitantes que vieram neste encontro (ADR 0051); ausente = não mexe nos visitantes
+  visitors: z
+    .array(z.string({ error: "Lista de visitantes inválida" }).regex(/^[a-f0-9]{24}$/, "Lista de visitantes inválida"), { error: "Lista de visitantes inválida" })
+    .max(200, "Lista de visitantes inválida")
+    .optional(),
+});
+
+/** "Vou" ou "Não vou" no encontro (ADR 0052). */
+export const rsvpSchema = z.object({
+  date: isoDate.refine((d) => d >= dayKey(), "Esse encontro já passou"),
+  going: z.boolean({ error: "Informe going como true ou false" }),
 });
 
 export const prayerUpdateSchema = z.object({

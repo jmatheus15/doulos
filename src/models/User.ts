@@ -26,6 +26,8 @@ const userSchema = new Schema(
       default: undefined,
     },
     emailReminders: { type: Boolean, default: false }, // lembrete diário também por e-mail (ADR 0022)
+    reminderHour: { type: Number }, // hora do lembrete em Brasília, 6 a 22; sem valor = 20h (ADR 0053)
+    remindedOn: { type: String }, // YYYY-MM-DD do último lembrete: nunca dois no mesmo dia
     // Redefinição de senha: só o hash do token fica no banco, com validade curta (ADR 0022)
     resetTokenHash: { type: String, select: false },
     resetTokenExpires: { type: Date, select: false },

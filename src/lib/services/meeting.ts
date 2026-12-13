@@ -5,6 +5,7 @@ import { ConflictError, NotFoundError, ValidationError } from "@/lib/errors";
 import { upcomingBirthdays } from "@/lib/services/leader-today";
 import { listLeaderPrayers } from "@/lib/services/prayers";
 import { groupLeader } from "@/lib/services/reading";
+import { getRsvpSummary } from "@/lib/services/rsvp";
 import { groupTrail } from "@/lib/services/trail";
 import { meetingSchema, parse, scheduleSchema, scheduleSkipSchema } from "@/lib/validation";
 import { Attendance } from "@/models/Attendance";
@@ -163,7 +164,7 @@ export async function getMeetingAgenda(leaderId: string, today = dayKey()): Prom
   const names = new Map(members.map((m) => [String(m._id), m.name]));
   const meeting = nextMeeting(leader as Stored, today);
 
-  const [lastDoc, prayers, highlights, lessons, trail, birthdays] = await Promise.all([
+  const [lastDoc, prayers, highlights, lessons, trail, birthdays, rsvp] = await Promise.all([
     Attendance.findOne({ leader: leaderId, date: { $lt: meeting?.date ?? addDays(today, 1) } })
       .sort({ date: -1 })
       .lean(),
@@ -174,6 +175,7 @@ export async function getMeetingAgenda(leaderId: string, today = dayKey()): Prom
     LessonProgress.find({ user: { $in: ids }, completedAt: { $gte: new Date(Date.now() - AGENDA_LESSON_DAYS * 86_400_000) } }).lean(),
     groupTrail(leaderId),
     upcomingBirthdays(leaderId, today),
+    meeting ? getRsvpSummary(leaderId, meeting.date) : null,
   ]);
 
   const present = new Set((lastDoc?.present ?? []).map(String));
@@ -190,6 +192,7 @@ export async function getMeetingAgenda(leaderId: string, today = dayKey()): Prom
   const open = prayers.filter((p) => !p.answered);
   return {
     meeting,
+    rsvp,
     last: last || null,
     groupPrayers: open.filter((p) => p.visibility === "group"),
     leaderPrayers: open.filter((p) => p.visibility === "leader"),

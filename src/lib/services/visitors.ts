@@ -1,7 +1,7 @@
 import { isValidObjectId } from "mongoose";
 import { connectDB } from "@/lib/db";
 import { addDays, dayKey } from "@/lib/dates";
-import { NotFoundError } from "@/lib/errors";
+import { NotFoundError, ValidationError } from "@/lib/errors";
 import { parse, visitorPatchSchema, visitorSchema, visitorVisitSchema } from "@/lib/validation";
 import { Visitor } from "@/models/Visitor";
 import type { VisitorDTO } from "@/types";
@@ -61,18 +61,49 @@ export async function updateVisitor(leaderId: string, id: unknown, input: unknow
   return toDTO(v);
 }
 
-/** Marca (ou desmarca) que o visitante veio num dia. Arquivado que volta a vir passa a ser acompanhado de novo. */
-export async function setVisitorVisit(leaderId: string, id: unknown, input: unknown): Promise<VisitorDTO> {
-  const { date, came } = parse(visitorVisitSchema, input);
-  const v = await mine(leaderId, id);
+type VisitorDocument = Awaited<ReturnType<typeof mine>>;
+
+/** Veio (ou não) num dia. Voltou: o painel lembra de procurar de novo; arquivado volta a ser acompanhado. */
+function applyVisit(v: VisitorDocument, date: string, came: boolean) {
   const visits = new Set(v.visits);
   if (came) visits.add(date);
   else visits.delete(date);
   v.visits = [...visits].sort().reverse();
-  if (came && v.visits[0] === date) v.contactedAt = undefined; // voltou: o painel lembra de procurar de novo
+  if (came && v.visits[0] === date) v.contactedAt = undefined;
   if (came && v.status === "archived") v.status = "active";
+}
+
+export async function setVisitorVisit(leaderId: string, id: unknown, input: unknown): Promise<VisitorDTO> {
+  const { date, came } = parse(visitorVisitSchema, input);
+  const v = await mine(leaderId, id);
+  applyVisit(v, date, came);
   await v.save();
   return toDTO(v);
+}
+
+/** Visitantes que aparecem na lista de presença (ADR 0051): os acompanhados e quem veio naquele dia. */
+export async function attendanceVisitors(leaderId: string, date: string): Promise<{ id: string; name: string; present: boolean }[]> {
+  await connectDB();
+  const docs = await Visitor.find({ leader: leaderId, $or: [{ status: "active" }, { visits: date }] })
+    .sort({ "visits.0": -1, name: 1 })
+    .limit(VISITOR_LIST_LIMIT)
+    .select("name visits")
+    .lean();
+  return docs.map((v) => ({ id: String(v._id), name: v.name, present: v.visits.includes(date) }));
+}
+
+/** Marca na presença quem dos visitantes veio naquele dia (ADR 0051). Visitante de outro líder: 422, como na presença. */
+export async function setVisitorsAt(leaderId: string, date: string, ids: string[]): Promise<void> {
+  const present = new Set(ids);
+  await connectDB();
+  const docs = await Visitor.find({ leader: leaderId, $or: [{ _id: { $in: [...present] } }, { visits: date }] });
+  if (docs.filter((d) => present.has(String(d._id))).length !== present.size) throw new ValidationError("Lista de visitantes inválida");
+  for (const v of docs) {
+    const came = present.has(String(v._id));
+    if (came === v.visits.includes(date)) continue;
+    applyVisit(v, date, came);
+    await v.save();
+  }
 }
 
 export async function deleteVisitor(leaderId: string, id: unknown): Promise<void> {

@@ -10,6 +10,7 @@ import { LessonProgress } from "@/models/LessonProgress";
 import { Note } from "@/models/Note";
 import { Prayer } from "@/models/Prayer";
 import { PushSubscription } from "@/models/PushSubscription";
+import { TrailLesson } from "@/models/TrailLesson";
 import { User } from "@/models/User";
 import type { AccountDTO, SessionUser } from "@/types";
 
@@ -153,6 +154,7 @@ export async function deleteAccount(userId: string, input: unknown): Promise<voi
     LessonProgress.deleteMany({ user: userId }),
     Note.deleteMany({ $or: [{ leader: userId }, { disciple: userId }] }),
     Attendance.deleteMany({ leader: userId }),
+    TrailLesson.deleteMany({ leader: userId }),
     Attendance.updateMany({ present: userId }, { $pull: { present: userId } }),
     Prayer.updateMany({ prayingBy: userId }, { $pull: { prayingBy: userId } }),
     User.updateMany({ leader: userId }, { $unset: { leader: 1 } }),

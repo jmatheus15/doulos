@@ -41,6 +41,10 @@ Aplicação web para grupos de discipulado cristão. O **discípulo** marca o de
 | Líder | Página de cada discípulo (`/lider/discipulos/[id]`): streak, calendário do ano, reflexões e pedidos de oração |
 | Líder | Define a leitura do grupo (passagem e recado) para todos lerem a mesma |
 | Líder | Anotações privadas sobre cada discípulo (encontros, motivos de oração); o discípulo nunca vê |
+| Líder | Relatório do mês: devocionais, presença, pedidos e lições por discípulo, com planilha e impressão (ADR 0034) |
+| Líder | Editor da trilha: adapta o texto e a pergunta das lições e cria lições novas só para o grupo (ADR 0033) |
+| Todos | Modo escuro: segue o tema do celular ou fica fixo em claro/escuro (ADR 0036) |
+| Sistema | Erros inesperados registrados e avisados por e-mail, no máximo um por dia por erro (ADR 0035) |
 
 ## Tecnologias
 
@@ -82,6 +86,9 @@ O backend é uma API REST no próprio Next (`src/app/api`), usada pelo frontend 
 - Lembretes (ADR 0019 e 0027): `POST/DELETE /api/push/subscriptions` (discípulo e líder) e `GET /api/cron/reminders` (só o agendador da Vercel, com `CRON_SECRET`), todo dia às 20h.
 - Senha e e-mail (ADR 0022): `POST /api/password-resets` (público, sempre 204), `POST /api/password-resets/confirm` e `PATCH /api/me { "emailReminders": true }`.
 - Atualizações no pedido (ADR 0031): `POST /api/prayers/:id/updates` (autor).
+- Relatório do mês (ADR 0034): `GET /api/leader/report?month=AAAA-MM`, ou `&format=csv` para a planilha.
+- Editor da trilha (ADR 0033): `GET /api/leader/trail`, `POST /api/leader/trail/lessons`, `PUT/DELETE /api/leader/trail/lessons/:slug`.
+- Erros (ADR 0035): `POST /api/errors` (a tela de erro do navegador, com login).
 - Meus dados (ADR 0030): `GET /api/me/export` (texto) ou `?format=json`; `PATCH /api/me { "onboarded": true }`.
 - Presença e plano (ADR 0029): `GET/PUT /api/leader/attendance`; `PUT /api/leader/reading` aceita `{ "book": "João" }`.
 - Trilha (ADR 0028): `GET /api/trail`, `GET/PUT /api/trail/lessons/:slug` (discípulo); o progresso vem em `GET /api/leader/disciples/:id`.
@@ -124,6 +131,9 @@ npm run e2e
 | `tests/group-tools-ui.test.tsx` | Histórico de presença e "dia X de Y" no cartão da leitura |
 | `tests/group-tools.test.ts` | Presença (IDOR, datas, limpeza) e plano de leitura (capítulo do dia, fim do plano, livros) |
 | `tests/trail-ui.test.tsx` | Progresso da trilha na tela do líder (etapa, barra, resposta como texto) |
+| `tests/trail-editor.test.ts` | Editor da trilha: adaptar e voltar ao original, lição nova, limite, IDOR entre líderes, 401/403/404/422 |
+| `tests/report.test.ts` | Relatório do mês: contagens no fuso de Brasília, limites do mês, planilha com injeção de CSV, 401/403/422 |
+| `tests/monitoring.test.ts` | Erros: agrupamento, um e-mail por dia, limite diário, sem token na rota, rota do navegador |
 | `tests/trail.test.ts` | Trilha: conteúdo, progresso, edição, visão e aviso do líder, slugs maliciosos, 401/403/404/422 |
 | `tests/notifications.test.ts` | Avisos de cuidado: quem recebe, quando não repete, sem texto privado e sem quebrar a ação |
 | `tests/care.test.ts` | "Estou orando" (quem pode, IDOR, 422) e próximo encontro (datas, outro grupo, 403) |
@@ -203,4 +213,4 @@ scripts/          banco local e seed
 2. Em **Settings → Environment Variables** cadastre `MONGODB_URI` e `NEXTAUTH_SECRET` (`NEXTAUTH_URL` = URL do deploy).
 3. No MongoDB Atlas, em **Network Access**, libere o acesso (`0.0.0.0/0`, já que a Vercel não tem IP fixo).
 4. Lembretes por notificação (ADR 0019): `NEXT_PUBLIC_VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` e `CRON_SECRET`.
-5. E-mail (ADR 0022): crie uma conta Gmail para o grupo, ligue a verificação em duas etapas, gere uma senha de app em https://myaccount.google.com/apppasswords e cadastre `GMAIL_USER` e `GMAIL_APP_PASSWORD`. Depois, faça um novo deploy.
+5. E-mail (ADR 0022): siga o passo a passo em [docs/email.md](docs/email.md). Resumo: conta Gmail do grupo com verificação em duas etapas, senha de app, `GMAIL_USER` e `GMAIL_APP_PASSWORD` na Vercel (opcional: `ALERT_EMAIL` para os avisos de erro) e um novo deploy. Para testar no computador: `npm run mail:test -- seu-email@exemplo.com`.

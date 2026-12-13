@@ -2,6 +2,7 @@ import { z } from "zod";
 import { BOOK_NAMES, type Book } from "@/lib/bible";
 import { dayKey } from "@/lib/dates";
 import { ValidationError } from "@/lib/errors";
+import { TRAIL } from "@/lib/trail";
 
 // Mensagens padrão do Zod em português (campos sem mensagem própria, ex.: chamadas diretas à API)
 z.config(z.locales.ptBR());
@@ -122,6 +123,22 @@ export const lessonAnswerSchema = z.object({
   answer: z.string({ error: "Responda a pergunta da lição" }).trim().min(3, "Responda a pergunta da lição").max(2000, "Resposta muito longa (máx. 2000)"),
 });
 
+// Lição da trilha escrita pelo líder (ADR 0033). O texto chega em parágrafos.
+export const trailLessonSchema = z.object({
+  title: z.string({ error: "Informe o título" }).trim().min(3, "Título muito curto").max(80, "Título muito longo (máx. 80)"),
+  passage: z.string({ error: "Passagem inválida" }).trim().max(80, "Passagem muito longa (máx. 80)").default(""),
+  text: z
+    .array(z.string({ error: "Texto inválido" }).trim().max(2000, "Parágrafo muito longo (máx. 2000)"), { error: "Escreva o texto da lição" })
+    .transform((list) => list.filter(Boolean))
+    .refine((list) => list.length >= 1, "Escreva o texto da lição")
+    .refine((list) => list.length <= 8, "No máximo 8 parágrafos"),
+  question: z.string({ error: "Escreva a pergunta" }).trim().min(5, "Escreva a pergunta").max(300, "Pergunta muito longa (máx. 300)"),
+});
+
+export const newTrailLessonSchema = trailLessonSchema.extend({
+  stage: z.enum(TRAIL.map((s) => s.id) as [string, ...string[]], { error: "Escolha a etapa" }),
+});
+
 export const attendanceSchema = z.object({
   date: isoDate.refine((d) => d <= dayKey(), "A presença é marcada no dia do encontro ou depois"),
   present: z
@@ -131,6 +148,16 @@ export const attendanceSchema = z.object({
 
 export const prayerUpdateSchema = z.object({
   text: z.string({ error: "Escreva a atualização" }).trim().min(3, "Escreva a atualização").max(500, "Atualização muito longa (máx. 500)"),
+});
+
+export const monthSchema = z.object({
+  month: z.string({ error: "Mês inválido" }).regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Mês inválido (use AAAA-MM)"),
+});
+
+export const clientErrorSchema = z.object({
+  message: z.string({ error: "Informe a mensagem" }).trim().min(1, "Informe a mensagem").max(500, "Mensagem muito longa"),
+  path: z.string({ error: "Informe o caminho" }).max(200, "Caminho muito longo").regex(/^\//, "Caminho inválido"),
+  digest: z.string().max(100).optional(),
 });
 
 export const amenSchema = z.object({ amen: z.boolean({ error: "Informe amen como true ou false" }) });

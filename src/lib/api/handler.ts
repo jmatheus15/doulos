@@ -1,6 +1,7 @@
 import { timingSafeEqual } from "node:crypto";
 import { AppError, ForbiddenError, UnauthorizedError, UnsupportedMediaTypeError, ValidationError } from "@/lib/errors";
 import { getCurrentUser } from "@/lib/session";
+import { reportError } from "@/lib/services/monitoring";
 import type { Role, SessionUser } from "@/types";
 
 type Ctx<P> = { params: Promise<P> };
@@ -9,11 +10,12 @@ type Options = { role?: Role; status?: number };
 
 const WITH_BODY = new Set(["POST", "PUT", "PATCH", "DELETE"]); // DELETE pode levar a senha (apagar a conta)
 
-export function errorResponse(error: unknown) {
+export async function errorResponse(error: unknown, where = "/api") {
   if (error instanceof AppError) {
     return Response.json({ error: { code: error.code, message: error.message } }, { status: error.status });
   }
   console.error(error);
+  await reportError(error, { source: "server", where }); // nunca lança (ADR 0035)
   // Nada do erro interno vai para o cliente
   return Response.json({ error: { code: "internal_error", message: "Erro interno. Tente de novo." } }, { status: 500 });
 }
@@ -47,7 +49,7 @@ export function route<P = Record<string, never>>(fn: (args: Args<P, SessionUser>
       const body = await readBody(req);
       return respond(await fn({ req, user, params: await ctx.params, body }), status);
     } catch (error) {
-      return errorResponse(error);
+      return errorResponse(error, new URL(req.url).pathname);
     }
   };
 }
@@ -59,7 +61,7 @@ export function publicRoute<P = Record<string, never>>(fn: (args: Args<P, null>)
       const body = await readBody(req);
       return respond(await fn({ req, user: null, params: await ctx.params, body }), status);
     } catch (error) {
-      return errorResponse(error);
+      return errorResponse(error, new URL(req.url).pathname);
     }
   };
 }
@@ -76,7 +78,7 @@ export function cronRoute(fn: () => Promise<unknown>) {
       }
       return respond(await fn(), 200);
     } catch (error) {
-      return errorResponse(error);
+      return errorResponse(error, new URL(req.url).pathname);
     }
   };
 }

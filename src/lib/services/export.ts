@@ -1,7 +1,7 @@
 import { connectDB } from "@/lib/db";
 import { dayKey } from "@/lib/dates";
 import { NotFoundError } from "@/lib/errors";
-import { findLesson } from "@/lib/trail";
+import { groupTrail } from "@/lib/services/trail";
 import { Devotional } from "@/models/Devotional";
 import { LessonProgress } from "@/models/LessonProgress";
 import { Note } from "@/models/Note";
@@ -11,13 +11,14 @@ import { User } from "@/models/User";
 /** Tudo o que a pessoa escreveu no Doulos (ADR 0030): direito de acesso e portabilidade da LGPD. */
 export async function collectMyData(userId: string) {
   await connectDB();
-  const user = await User.findById(userId).select("name email role createdAt").lean();
+  const user = await User.findById(userId).select("name email role createdAt leader").lean();
   if (!user) throw new NotFoundError("Conta não encontrada");
-  const [devotionals, prayers, lessons, notes] = await Promise.all([
+  const [devotionals, prayers, lessons, notes, trail] = await Promise.all([
     Devotional.find({ user: userId }).sort({ date: 1 }).select("date passage reflection private reply amen").lean(),
     Prayer.find({ user: userId }).sort({ createdAt: 1 }).select("text visibility answered answeredAt createdAt updates").lean(),
     LessonProgress.find({ user: userId }).sort({ completedAt: 1 }).select("lesson answer completedAt").lean(),
     user.role === "leader" ? Note.find({ leader: userId }).sort({ createdAt: 1 }).populate<{ disciple: { name: string } | null }>("disciple", "name").lean() : [],
+    groupTrail(user.role === "leader" ? userId : user.leader ? String(user.leader) : null),
   ]);
   return {
     exportedAt: new Date().toISOString(),
@@ -32,8 +33,8 @@ export async function collectMyData(userId: string) {
       updates: (p.updates ?? []).map((u) => ({ text: u.text, createdAt: u.createdAt.toISOString() })),
     })),
     trail: lessons.map((l) => {
-      const lesson = findLesson(l.lesson);
-      return { lesson: lesson?.title ?? l.lesson, stage: lesson?.stage.title ?? "", question: lesson?.question ?? "", answer: l.answer, completedAt: l.completedAt.toISOString() };
+      const lesson = trail.lessons.find((t) => t.slug === l.lesson); // lição nova que o líder tirou da trilha: sem título
+      return { lesson: lesson?.title ?? "Lição removida da trilha", stage: lesson?.stage.title ?? "", question: lesson?.question ?? "", answer: l.answer, completedAt: l.completedAt.toISOString() };
     }),
     notes: notes.map((n) => ({ disciple: n.disciple?.name ?? "", text: n.text, createdAt: n.createdAt.toISOString() })),
   };

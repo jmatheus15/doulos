@@ -57,7 +57,7 @@ export async function getDiscipleDetail(leaderId: string, discipleId: unknown): 
     getOverview(id, 30, "leader"),
     listPrayers(id),
     listNotes(leaderId, id),
-    getTrailProgress(id),
+    getTrailProgress(leaderId, id),
     attendanceOf(leaderId, id),
   ]);
   return { name: disciple.name, email: disciple.email, prayers, notes, trail, attendance, ...overview };

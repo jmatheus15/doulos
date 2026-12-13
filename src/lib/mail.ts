@@ -16,7 +16,7 @@ export async function sendMail({ to, subject, text }: { to: string; subject: str
   if (!mailConfigured()) throw new AppError("O envio de e-mail ainda não está disponível. Peça ajuda ao seu líder.", 503, "email_not_configured");
   transport ??= nodemailer.createTransport({
     service: "gmail",
-    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD },
+    auth: { user: process.env.GMAIL_USER, pass: process.env.GMAIL_APP_PASSWORD!.replace(/\s/g, "") }, // o Google mostra a senha de app com espaços
   });
   await transport.sendMail({ from: `Doulos <${process.env.GMAIL_USER}>`, to, subject, text });
 }

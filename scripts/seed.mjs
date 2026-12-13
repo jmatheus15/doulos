@@ -107,6 +107,12 @@ await db.collection("visitors").insertMany([
 ]);
 const ana = present.find((u) => u.email === "ana@doulos.test");
 const bruno = present.find((u) => u.email === "bruno@doulos.test");
+// Jornada da Ana (ADR 0044 e 0054) e respostas ao "Vou" do próximo encontro (ADR 0052)
+await db.collection("users").updateOne({ _id: ana._id }, { $set: { journey: [{ step: "faith", date: day(300) }, { step: "baptism", date: day(60) }] } });
+await db.collection("rsvps").insertMany([
+  { leader, user: ana._id, date: day(-3), going: true, createdAt: now, updatedAt: now },
+  { leader, user: bruno._id, date: day(-3), going: false, createdAt: now, updatedAt: now },
+]);
 await db.collection("visits").insertMany([
   { leader, disciple: ana._id, date: day(20), time: "", note: "Conversamos sobre a faculdade e oramos pela família.", createdAt: now, updatedAt: now },
   { leader, disciple: bruno._id, date: day(-2), time: "20:00", note: "", createdAt: now, updatedAt: now },

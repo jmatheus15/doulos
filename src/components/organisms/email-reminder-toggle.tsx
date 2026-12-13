@@ -8,7 +8,7 @@ import { useApiMutation } from "@/hooks/use-api-mutation";
 import { api } from "@/lib/api/client";
 import type { AccountDTO } from "@/types";
 
-/** Lembrete das 20h também por e-mail (ADR 0022). Salva ao marcar. */
+/** Lembrete diário também por e-mail (ADR 0022), na mesma hora da notificação (ADR 0053). Salva ao marcar. */
 export function EmailReminderToggle({ enabled, email }: { enabled: boolean; email: string }) {
   const [on, setOn] = useState(enabled);
   const save = useApiMutation((value: boolean) => api<AccountDTO>("PATCH", "/api/me", { emailReminders: value }));

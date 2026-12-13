@@ -3,6 +3,7 @@ import Link from "next/link";
 import { CalendarDays, ClipboardList } from "lucide-react";
 import { buttonVariants } from "@/components/atoms/ui/button";
 import { meetingWhen } from "@/components/molecules/meeting-card";
+import { RsvpSummaryLine } from "@/components/molecules/rsvp-summary";
 import { Section } from "@/components/molecules/section-header";
 import { AttendanceForm } from "@/components/organisms/attendance-form";
 import { Birthdays } from "@/components/organisms/birthdays";
@@ -17,6 +18,7 @@ import { getAttendanceMeeting } from "@/lib/services/attendance";
 import { getLeaderDashboard } from "@/lib/services/group";
 import { getLeaderToday } from "@/lib/services/leader-today";
 import { getGroupMeeting } from "@/lib/services/meeting";
+import { getRsvpSummary } from "@/lib/services/rsvp";
 import { getAccount } from "@/lib/services/users";
 import { cn } from "@/lib/utils";
 
@@ -32,6 +34,7 @@ export default async function LeaderTodayPage() {
     getAttendanceMeeting(user.id),
     getAccount(user.id),
   ]);
+  const rsvp = meeting ? await getRsvpSummary(user.id, meeting.date) : null;
   const done = disciples.filter((d) => d.doneToday).length;
   const total = disciples.length;
 
@@ -87,6 +90,9 @@ export default async function LeaderTodayPage() {
                   {meeting.title && <span className="font-semibold">{meeting.title}: </span>}
                   {meetingWhen(meeting)}, em {meeting.place}
                 </p>
+              ) : null}
+              {meeting && rsvp ? (
+                <RsvpSummaryLine rsvp={rsvp} />
               ) : (
                 <p className="text-sm text-muted-foreground">Nenhum encontro marcado.</p>
               )}

@@ -19,8 +19,8 @@ const explain: Partial<Record<ReminderState, string>> = {
 // O que cada perfil recebe com as notificações ligadas (ADR 0019 e 0027)
 const what = {
   disciple: {
-    off: "Receba o lembrete das 20h nos dias em que ainda não fez o devocional, e avisos do grupo: resposta do líder, quem está orando por você e a véspera do encontro.",
-    on: "Notificações ativas neste aparelho: lembrete das 20h e avisos do grupo.",
+    off: "Receba o lembrete do devocional na hora que você escolher, nos dias em que ainda não fez o devocional, e avisos do grupo: resposta do líder, quem está orando por você e a véspera do encontro.",
+    on: "Notificações ativas neste aparelho: lembrete do devocional e avisos do grupo.",
   },
   leader: {
     off: "Receba um aviso quando alguém do grupo fizer um pedido de oração e na véspera do encontro.",

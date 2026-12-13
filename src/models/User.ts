@@ -12,6 +12,19 @@ const userSchema = new Schema(
     reading: { passage: String, book: String, note: String, since: String }, // book: plano de um capítulo por dia (ADR 0029)
     // Próximo encontro do grupo, só no líder (ADR 0026)
     meeting: { date: String, time: String, place: String },
+    // Encontros fixos da semana, só no líder (ADR 0049). skipped: datas em que aquele encontro não vai ter
+    schedule: {
+      type: [
+        {
+          title: { type: String, default: "" },
+          weekday: { type: Number, required: true }, // 0 = domingo
+          time: { type: String, required: true },
+          place: { type: String, required: true },
+          skipped: { type: [String], default: [] },
+        },
+      ],
+      default: undefined,
+    },
     emailReminders: { type: Boolean, default: false }, // lembrete diário também por e-mail (ADR 0022)
     // Redefinição de senha: só o hash do token fica no banco, com validade curta (ADR 0022)
     resetTokenHash: { type: String, select: false },

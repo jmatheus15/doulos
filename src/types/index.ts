@@ -98,7 +98,7 @@ export interface DiscipleDetail extends DiscipleOverview {
 /** Um marco na linha do tempo do discípulo (ADR 0044). */
 export interface TimelineItem {
   date: string; // YYYY-MM-DD
-  kind: "joined" | "first_devotional" | "journey" | "lesson" | "prayer_answered";
+  kind: "joined" | "first_devotional" | "journey" | "lesson" | "prayer_answered" | "visit";
   text: string;
 }
 
@@ -153,6 +153,36 @@ export interface LeaderToday {
   inbox: InboxItem[];
   followUps: FollowUp[]; // vencidos ou para os próximos 7 dias
   birthdays: Birthday[]; // próximos 14 dias
+  visits: VisitDTO[]; // visitas agendadas de hoje a 7 dias (ADR 0050)
+  visitors: VisitorDTO[]; // visitantes que vieram nos últimos 14 dias e ainda esperam uma palavra do líder
+}
+
+/** Visitante do encontro (ADR 0050). */
+export interface VisitorDTO {
+  id: string;
+  name: string;
+  invitedBy: string;
+  note: string;
+  visits: string[]; // YYYY-MM-DD, do mais novo ao mais antigo
+  status: "active" | "joined" | "archived";
+  contacted: boolean; // o líder já falou com ele depois da última visita
+}
+
+/** Visita do líder a um discípulo (ADR 0050). */
+export interface VisitDTO {
+  id: string;
+  discipleId: string;
+  name: string;
+  date: string;
+  time: string; // "" sem horário
+  note: string;
+}
+
+/** Painel de visitas às casas: agenda, feitas e quem está há mais tempo sem visita. */
+export interface VisitsPanel {
+  upcoming: VisitDTO[]; // de hoje em diante, a mais próxima primeiro
+  recent: VisitDTO[]; // antes de hoje, a mais nova primeiro
+  disciples: { id: string; name: string; lastVisit: string | null; nextVisit: string | null }[]; // nunca visitado primeiro
 }
 
 /** Constância e presença do grupo nas últimas semanas (ADR 0047). */
@@ -190,11 +220,33 @@ export interface WeeklySummary {
   prayers: { opened: number; answered: number };
 }
 
-/** Próximo encontro do grupo, definido pelo líder (ADR 0026). */
+/** Próximo encontro do grupo, definido pelo líder (ADR 0026): um encontro avulso ou um dos fixos da semana (ADR 0049). */
 export interface GroupMeeting {
   date: string; // YYYY-MM-DD
   time: string; // HH:MM
   place: string;
+  title?: string; // nome do encontro fixo ("Célula"); vazio ou ausente no avulso
+}
+
+/** Encontro fixo da semana (ADR 0049). */
+export interface ScheduleItem {
+  id: string;
+  title: string;
+  weekday: number; // 0 = domingo
+  time: string;
+  place: string;
+}
+
+/** Um dia de encontro nas próximas semanas. scheduleId null = encontro avulso. */
+export interface UpcomingMeeting extends GroupMeeting {
+  scheduleId: string | null;
+  skipped: boolean; // o líder avisou que neste dia não vai ter
+}
+
+export interface MeetingSchedule {
+  schedule: ScheduleItem[];
+  upcoming: UpcomingMeeting[]; // próximas 2 semanas, com os dias cancelados
+  extra: GroupMeeting | null; // encontro avulso marcado
 }
 
 /** Trilha de discipulado (ADR 0028). */

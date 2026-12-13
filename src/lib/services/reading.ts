@@ -10,7 +10,7 @@ export async function groupLeader(userId: string) {
   await connectDB();
   const user = await User.findById(userId).select("role leader").lean();
   const leaderId = user?.role === "leader" ? user._id : user?.leader;
-  return leaderId ? User.findById(leaderId).select("reading meeting").lean() : null;
+  return leaderId ? User.findById(leaderId).select("reading meeting schedule").lean() : null;
 }
 
 /** Leitura do grupo de quem pede: o líder vê a sua; o discípulo, a do líder dele. null se não houver. */

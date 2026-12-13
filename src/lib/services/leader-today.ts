@@ -5,6 +5,8 @@ import { NotFoundError } from "@/lib/errors";
 import { listFollowUps } from "@/lib/services/notes";
 import { MISSING_AFTER_DAYS } from "@/lib/services/summary";
 import { groupTrail } from "@/lib/services/trail";
+import { visitorsToFollow } from "@/lib/services/visitors";
+import { upcomingVisits } from "@/lib/services/visits";
 import { inboxSeenSchema, parse } from "@/lib/validation";
 import { Attendance } from "@/models/Attendance";
 import { Devotional } from "@/models/Devotional";
@@ -195,11 +197,13 @@ export async function upcomingBirthdays(leaderId: string, today = dayKey(), days
 // ---------- Painel "Hoje" (ADR 0047) ----------
 
 export async function getLeaderToday(leaderId: string, today = dayKey()): Promise<LeaderToday> {
-  const [alerts, inbox, followUps, birthdays] = await Promise.all([
+  const [alerts, inbox, followUps, birthdays, visits, visitors] = await Promise.all([
     getCareAlerts(leaderId, today),
     getInbox(leaderId),
     listFollowUps(leaderId, today),
     upcomingBirthdays(leaderId, today),
+    upcomingVisits(leaderId, today),
+    visitorsToFollow(leaderId, today),
   ]);
-  return { alerts, inbox, followUps, birthdays };
+  return { alerts, inbox, followUps, birthdays, visits, visitors };
 }

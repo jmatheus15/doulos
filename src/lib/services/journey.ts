@@ -9,6 +9,7 @@ import { Devotional } from "@/models/Devotional";
 import { LessonProgress } from "@/models/LessonProgress";
 import { Prayer } from "@/models/Prayer";
 import { User } from "@/models/User";
+import { Visit } from "@/models/Visit";
 import type { TimelineItem } from "@/types";
 
 export const TIMELINE_LIMIT = 60;
@@ -31,16 +32,17 @@ export async function setJourneyStep(leaderId: string, discipleId: unknown, inpu
 
 /**
  * Linha do tempo da caminhada (ADR 0044): entrada no app, primeiro devocional, etapas da jornada,
- * lições concluídas e pedidos respondidos. Quem chama já conferiu que o discípulo é do grupo.
+ * lições concluídas, visitas do líder (ADR 0050) e pedidos respondidos. Quem chama já conferiu que o discípulo é do grupo.
  */
 export async function getTimeline(leaderId: string, discipleId: string): Promise<TimelineItem[]> {
   await connectDB();
-  const [user, first, lessons, answered, trail] = await Promise.all([
+  const [user, first, lessons, answered, trail, visits] = await Promise.all([
     User.findById(discipleId).select("createdAt journey").lean(),
     Devotional.findOne({ user: discipleId }).sort({ date: 1 }).select("date").lean(),
     LessonProgress.find({ user: discipleId }).select("lesson completedAt").lean(),
     Prayer.find({ user: discipleId, answered: true, answeredAt: { $exists: true } }).select("text answeredAt").lean(),
     groupTrail(leaderId),
+    Visit.find({ leader: leaderId, disciple: discipleId, date: { $lte: dayKey() } }).select("date").lean(),
   ]);
   const titles = new Map(trail.lessons.map((l) => [l.slug, l.title]));
   const items: TimelineItem[] = [
@@ -48,6 +50,7 @@ export async function getTimeline(leaderId: string, discipleId: string): Promise
     ...(first ? [{ date: first.date, kind: "first_devotional" as const, text: "Primeiro devocional" }] : []),
     ...(user?.journey ?? []).map((j) => ({ date: j.date, kind: "journey" as const, text: journeyLabel(j.step) })),
     ...lessons.map((l) => ({ date: dayKey(l.completedAt), kind: "lesson" as const, text: `Concluiu a lição “${titles.get(l.lesson) ?? "removida da trilha"}”` })),
+    ...visits.map((v) => ({ date: v.date, kind: "visit" as const, text: "Recebeu sua visita" })),
     ...answered.map((p) => ({ date: dayKey(p.answeredAt!), kind: "prayer_answered" as const, text: `Deus respondeu: “${p.text.length > 80 ? `${p.text.slice(0, 79)}…` : p.text}”` })),
   ];
   return items.sort((a, b) => b.date.localeCompare(a.date)).slice(0, TIMELINE_LIMIT);

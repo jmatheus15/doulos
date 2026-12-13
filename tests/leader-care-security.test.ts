@@ -97,7 +97,7 @@ describe("rotas do acompanhamento", () => {
     expect((await call(journey.PUT, "PUT", { step: "baptism", date: "2026-01-01" }, { id: { $ne: null } })).status).toBe(404);
     // os painéis do outro líder não trazem nada do grupo
     const t = await call(today.GET, "GET");
-    expect(t.json).toEqual({ alerts: [], inbox: [], followUps: [], birthdays: [] });
+    expect(t.json).toEqual({ alerts: [], inbox: [], followUps: [], birthdays: [], visits: [], visitors: [] });
   });
 
   it("entrada inválida: 422 com mensagem em português (inclusive injeção NoSQL)", async () => {
